@@ -66,11 +66,21 @@ db.exec(`
   );
 `);
 
+/* additive migrations — safe to run on an existing database */
+for (const col of [
+  `browser TEXT`, `os TEXT`, `hw_screen TEXT`, `touch INTEGER DEFAULT 0`,
+  `lang TEXT`, `host TEXT`, `kind TEXT DEFAULT 'live'`, `pinned INTEGER DEFAULT 0`
+]) {
+  try { db.exec(`ALTER TABLE sessions ADD COLUMN ${col}`); } catch (e) { /* already there */ }
+}
+
 const q = {
   getSession:  db.prepare(`SELECT * FROM sessions WHERE id = ?`),
   newSession:  db.prepare(`INSERT INTO sessions
-                  (id, started_at, last_seen_at, user_agent, screen, is_mobile, timezone, referrer, furthest)
-                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+                  (id, started_at, last_seen_at, user_agent, screen, is_mobile, timezone, referrer, furthest,
+                   browser, os, hw_screen, touch, lang, host, kind)
+                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+  setKind:     db.prepare(`UPDATE sessions SET kind = ? WHERE id = ?`),
   touch:       db.prepare(`UPDATE sessions SET last_seen_at = ?, active_ms = MAX(active_ms, ?) WHERE id = ?`),
   addEvent:    db.prepare(`INSERT INTO events (session_id, ts, t_offset, type, scene, detail)
                            VALUES (?, ?, ?, ?, ?, ?)`),
@@ -111,7 +121,14 @@ function ingest(payload) {
       meta.mobile ? 1 : 0,
       String(meta.tz || ''),
       String(meta.ref || '').slice(0, 300),
-      'scene-arrival'
+      'scene-arrival',
+      String(meta.browser || ''),
+      String(meta.os || ''),
+      String(meta.hw || ''),
+      Number(meta.touch) || 0,
+      String(meta.lang || ''),
+      String(meta.host || ''),
+      meta.test ? 'test' : 'live'
     );
   }
   q.touch.run(Date.now(), Math.round(activeMs), sid);
@@ -191,8 +208,15 @@ function buildReport() {
       startedAt: s.started_at,
       lastSeenAt: s.last_seen_at,
       activeMs: Math.max(s.active_ms, sceneTotal),
+      kind: s.kind || 'live',
       device: s.is_mobile ? 'phone' : 'computer',
+      browser: s.browser || '',
+      os: s.os || '',
       screen: s.screen,
+      hwScreen: s.hw_screen || '',
+      touch: s.touch || 0,
+      lang: s.lang || '',
+      host: s.host || '',
       timezone: s.timezone,
       userAgent: s.user_agent,
       referrer: s.referrer,
@@ -216,31 +240,40 @@ function buildReport() {
     };
   });
 
-  const answered = sessions.find(s => s.answered === 'yes');
-  const booked = sessions.find(s => s.reachedEnd);
+  /* Your own testing must never pollute the real numbers, so the
+     headline is computed from live visits only. */
+  const live = sessions.filter(s => s.kind !== 'test');
+  const tests = sessions.filter(s => s.kind === 'test');
+
+  const answered = live.find(s => s.answered === 'yes');
+  const booked = live.find(s => s.reachedEnd);
 
   return {
     generatedAt: Date.now(),
     summary: {
-      opened: sessions.length > 0,
-      visits: sessions.length,
-      firstOpenedAt: sessions.length ? sessions[sessions.length - 1].startedAt : null,
-      lastSeenAt: sessions.length ? Math.max(...sessions.map(s => s.lastSeenAt)) : null,
-      totalActiveMs: sessions.reduce((a, s) => a + s.activeMs, 0),
-      longestVisitMs: sessions.length ? Math.max(...sessions.map(s => s.activeMs)) : 0,
+      opened: live.length > 0,
+      visits: live.length,
+      testCount: tests.length,
+      firstOpenedAt: live.length ? live[live.length - 1].startedAt : null,
+      lastSeenAt: live.length ? Math.max(...live.map(s => s.lastSeenAt)) : null,
+      totalActiveMs: live.reduce((a, s) => a + s.activeMs, 0),
+      longestVisitMs: live.length ? Math.max(...live.map(s => s.activeMs)) : 0,
       saidYes: !!answered,
       hesitationMs: answered?.hesitationMs ?? null,
-      noDodges: Math.max(0, ...sessions.map(s => s.noDodges), 0),
-      starsFound: Math.max(0, ...sessions.map(s => s.starsFound), 0),
+      noDodges: live.length ? Math.max(...live.map(s => s.noDodges)) : 0,
+      starsFound: live.length ? Math.max(...live.map(s => s.starsFound)) : 0,
       reachedEnd: !!booked,
       chosenDate: booked?.chosenDate || answered?.chosenDate || null,
       chosenTime: booked?.chosenTime || answered?.chosenTime || null,
-      furthest: sessions.length
-        ? sessions.map(s => s.furthest).sort((a, b) => SCENE_ORDER.indexOf(b) - SCENE_ORDER.indexOf(a))[0]
+      furthest: live.length
+        ? live.map(s => s.furthest).sort((a, b) => SCENE_ORDER.indexOf(b) - SCENE_ORDER.indexOf(a))[0]
         : null
     },
     sceneLabels: SCENE_LABEL,
     sceneOrder: SCENE_ORDER,
+    live,
+    tests: tests.slice(0, 3),        /* your three most recent test runs */
+    testsTotal: tests.length,
     sessions
   };
 }
@@ -332,12 +365,33 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  /* --- wipe (fresh start before you send her the link) ----- */
+  /* --- reclassify a visit as yours or hers ---------------- */
+  if (req.method === 'POST' && url.startsWith('/api/kind')) {
+    try {
+      const { password, id, kind } = JSON.parse(await readBody(req) || '{}');
+      if (password !== ADMIN_PASSWORD) { json(res, 401, { ok: false }); return; }
+      if (!['test', 'live'].includes(kind)) { json(res, 400, { ok: false }); return; }
+      q.setKind.run(kind, id);
+      json(res, 200, { ok: true });
+    } catch (e) {
+      json(res, 400, { ok: false, error: String(e.message || e) });
+    }
+    return;
+  }
+
+  /* --- wipe (all, or just your test runs) ------------------ */
   if (req.method === 'POST' && url.startsWith('/api/reset')) {
     try {
-      const { password } = JSON.parse(await readBody(req) || '{}');
+      const { password, scope } = JSON.parse(await readBody(req) || '{}');
       if (password !== ADMIN_PASSWORD) { json(res, 401, { ok: false }); return; }
-      db.exec(`DELETE FROM events; DELETE FROM scene_time; DELETE FROM sessions;`);
+      if (scope === 'tests') {
+        db.exec(`
+          DELETE FROM events     WHERE session_id IN (SELECT id FROM sessions WHERE kind = 'test');
+          DELETE FROM scene_time WHERE session_id IN (SELECT id FROM sessions WHERE kind = 'test');
+          DELETE FROM sessions   WHERE kind = 'test';`);
+      } else {
+        db.exec(`DELETE FROM events; DELETE FROM scene_time; DELETE FROM sessions;`);
+      }
       json(res, 200, { ok: true });
     } catch (e) {
       json(res, 400, { ok: false, error: String(e.message || e) });

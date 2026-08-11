@@ -352,19 +352,37 @@ canvas#fx  { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
   font-weight: 600;
   transform: scale(var(--s, 1));
   will-change: left, top, transform;
+  /* it is never meant to be pressed, held, selected or long-tapped */
+  touch-action: none;
+  user-select: none; -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
+/* while it's joking it lives in viewport coordinates so it can hop
+   anywhere on screen */
 #no-btn.fleeting {
   position: fixed; z-index: 35; margin: 0;
-  transition: left .38s cubic-bezier(.2,1.6,.4,1), top .38s cubic-bezier(.2,1.6,.4,1), transform .3s ease;
+  transition:
+    left .3s cubic-bezier(.22,1.4,.36,1),
+    top  .3s cubic-bezier(.22,1.4,.36,1),
+    transform .3s ease, border-color .4s ease, color .4s ease;
 }
-#no-btn.flee { animation: waddleOff 1.5s ease-in forwards; }
-@keyframes waddleOff {
-  0%   { rotate: 0deg; }
-  20%  { rotate: -14deg; }
-  40%  { rotate: 12deg; }
-  60%  { rotate: -10deg; translate: 0 30vh; }
-  100% { rotate: 8deg; translate: 0 130vh; opacity: .6; }
+/* it has stopped running and is now an ordinary, working button */
+#no-btn.settled {
+  touch-action: auto;
+  cursor: pointer;
+  border-color: rgba(255,255,255,.3);
+  color: var(--ink);
 }
+#no-btn.settled:hover { border-color: var(--blush); color: #ffd9e0; }
+
+.no-hint {
+  font-size: .8rem;
+  color: rgba(185,179,214,.6);
+  min-height: 1.2em;
+  opacity: 0;
+  transition: opacity .6s ease;
+}
+.no-hint.show { opacity: 1; }
 
 .dodge-cap {
   min-height: 1.5em;
@@ -374,13 +392,6 @@ canvas#fx  { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
   transition: opacity .25s ease;
 }
 
-.real-no {
-  background: none; border: none; cursor: pointer;
-  color: rgba(185,179,214,.55); font-size: .8rem;
-  text-decoration: underline dotted;
-  margin-top: .8rem;
-}
-.real-no.show { opacity: 1; pointer-events: auto; }
 
 /* ============================================================
    Scene 5 — the celebration
@@ -616,8 +627,7 @@ html.reduced .env-seal,
 html.reduced .btn.yes,
 html.reduced .star-btn,
 html.reduced .float-hearts span { animation: none !important; }
-html.reduced #no-btn.fleeting { transition: transform .3s ease; }
-html.reduced #no-btn.flee { animation: none; opacity: 0; transition: opacity .5s ease; }
+html.reduced #no-btn.fleeting { transition: none; }
 html.reduced #shell.shake { animation: none; }
 html.reduced .star-btn { transition: left .6s ease, top .6s ease, transform .3s ease, color .3s ease; }
 

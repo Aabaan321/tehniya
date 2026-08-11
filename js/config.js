@@ -7,10 +7,10 @@ const CONFIG = {
 
   HER_NAME: "Tehniya",
 
-  /* ✦✦✦ REQUIRED BEFORE SENDING IT TO HER ✦✦✦
-     The cafe where you're taking her. */
-  CAFE_NAME: "★ CAFE NAME HERE ★",
-  CAFE_AREA: "",                     // optional — e.g. "Hiranandani, Powai"
+  /* The venue. Left deliberately open — when you've picked the place,
+     replace CAFE_NAME with it and CAFE_AREA with the locality. */
+  CAFE_NAME: "Yet to be decided",
+  CAFE_AREA: "somewhere we'll pick together ✦",
 
   /* The mini calendar shows this many days starting from
      whenever she opens the link (never goes stale). */
@@ -19,47 +19,49 @@ const CONFIG = {
 
   /* The letter (scene 2). One string per paragraph. */
   LETTER: [
-    "I've started this a hundred different ways — in my head, on walks, in messages I typed out and then deleted.",
-    "Every version sounded better when the sky was involved. So this time, I borrowed some stars.",
-    "Six of them are holding the things I never quite said out loud.",
+    "I wasn't really sure how to say this without making it awkward, so I thought I'd do it a little differently.",
+    "I know I don't know you as well as I'd like to yet, but I've genuinely enjoyed talking to you and I've found myself wanting to know you better.",
+    "So instead of overthinking it or trying to find the perfect way to say it, I thought I'd just be honest.",
+    "There's a few things I've noticed about you along the way.",
     "Find them?"
   ],
 
-  /* Six reasons — one hides inside each star (scene 3).
-     Make these YOURS. Inside jokes beat poetry every time. */
+  /* Six things — one hides inside each star (scene 3).
+     Only put things here you could genuinely say to her face. */
   REASONS: [
-    "Your laugh. It genuinely makes bad days shorter.",
-    "The way you get excited about little things — it's contagious.",
-    "You're kind when nobody's watching. I noticed.",
-    "Talking to you is my favorite part of any day. It's not close.",
-    "You make ordinary places feel like somewhere worth staying.",
-    "Somehow every good song started sounding like you."
+    "Your smile. It's honestly hard not to notice.",
+    "You have this really cute energy about you.",
+    "I feel like there's a lot more to you than I've figured out yet.",
+    "I actually like our random conversations.",
+    "I don't know you as well as I'd like to yet.",
+    "But somehow, I've still found myself wanting to know you better."
   ],
 
   /* Scene 4 — the question. */
   QUESTION_LINES: [
     "So…",
-    "there's something I've been wanting to ask you for a while now."
+    "There's something I've been wanting to ask you."
   ],
   QUESTION: "Will you go out with me?",
 
-  /* What the caption says each time the No button escapes. */
+  /* The No button hops away a few times as a joke, then stops and
+     works properly. She always gets a real choice — that matters
+     more than the gag. DODGE_LIMIT is how many hops before it
+     settles; the captions play in order, one per hop. */
+  DODGE_LIMIT: 3,
   DODGE_LINES: [
-    "nice try 😏",
-    "hm. that button seems… shy.",
-    "the stars said no to your no.",
-    "you're fast. it's faster.",
-    "it's not even a real button, honestly.",
-    "physics itself is against this.",
-    "okay, now it's just showing off."
+    "okay, that one's a bit shy 😅",
+    "hang on, let me catch it…",
+    "alright — it'll hold still now. your call 💙"
   ],
-  GIVE_UP_LINE: "well… that settles that 😌",
 
-  /* If you ever want to give her a genuine way to say no,
-     flip this to true — after the button flees, a gentle
-     opt-out link appears. */
-  ALLOW_REAL_NO: false,
-  REAL_NO_MESSAGE: "That's okay. Thank you for being honest with me. 💙",
+  /* Shown once the button has settled and is genuinely pressable. */
+  NO_SETTLED_HINT: "(both buttons work, promise)",
+
+  /* What she sees if she chooses No. Warm, no guilt, no pleading. */
+  REAL_NO_MESSAGE:
+    "That's completely okay — thank you for being honest with me. " +
+    "I'm still really glad I asked. 💙",
 
   /* Scene 5 — celebration. */
   CELEBRATE_TITLE: "YESSS!!! 🎉",

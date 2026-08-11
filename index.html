@@ -64,7 +64,7 @@
     <!-- ✦ Scene 3 — The Constellation -->
     <section id="scene-stars" class="scene">
       <header class="stars-head">
-        <h2>six stars are holding something.</h2>
+        <h2>Six stars are holding a few things I've noticed.</h2>
         <p>find them ✨ &nbsp;<span id="star-count">0 / 6</span></p>
       </header>
       <div id="starfield">
@@ -86,11 +86,10 @@
         <h2 class="q-big" id="q-big"></h2>
         <div class="q-btns">
           <button id="yes-btn" class="btn yes">Yes ✨</button>
-          <button id="no-btn" class="btn no" tabindex="-1"
-                  aria-label="No — this button refuses to be pressed">No</button>
+          <button id="no-btn" class="btn no">No</button>
         </div>
         <p id="dodge-cap" class="dodge-cap">&nbsp;</p>
-        <button id="real-no" class="real-no hidden-btn">need a real no? that's okay — tap here 💙</button>
+        <p id="no-hint" class="no-hint"></p>
       </div>
     </section>
 
@@ -108,7 +107,7 @@
     <!-- ✦ Scene 6 — The Reservation -->
     <section id="scene-plan" class="scene scrolly">
       <div class="glass plan-card">
-        <p class="plan-eyebrow">table for two ✦ <span id="plan-cafe"></span></p>
+        <p class="plan-eyebrow">table for two ✦</p>
         <h2 class="plan-title">pick our moment ☕</h2>
         <p class="plan-label">the day</p>
         <div id="date-grid" class="chip-grid"></div>
@@ -147,6 +146,7 @@
   <button id="mute" aria-label="Toggle sound" title="sound">🔊</button>
 
   <script src="js/config.js"></script>
+  <script src="js/audio.js"></script>
   <script src="js/track.js"></script>
   <script src="js/main.js"></script>
 </body>

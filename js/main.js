@@ -35,75 +35,37 @@ const state = {
   found: 0,
   dodges: 0,
   lastDodge: 0,
-  fled: false,
   saidYes: false,
+  answeredNo: false,
   date: null,
-  slot: null
+  slot: null,
+  bothPicked: false
 };
 
 /* ============================================================
-   audio — tiny generated sounds, no files, no copyright
+   audio — see js/audio.js. Silent until she touches the screen.
    ============================================================ */
-const AudioFX = {
-  ctx: null,
-  muted: store.get('wits_muted') === '1',
-
-  ensure() {
-    if (!this.ctx) {
-      try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); }
-      catch (e) { return null; }
-    }
-    if (this.ctx.state === 'suspended') this.ctx.resume();
-    return this.ctx;
-  },
-
-  tone(freq, { t = 0, dur = .3, type = 'sine', vol = .07, slide = 0 } = {}) {
-    const c = this.ensure(); if (!c || this.muted) return;
-    const o = c.createOscillator(), g = c.createGain();
-    const now = c.currentTime + t;
-    o.type = type;
-    o.frequency.setValueAtTime(freq, now);
-    if (slide) o.frequency.exponentialRampToValueAtTime(slide, now + dur);
-    g.gain.setValueAtTime(.0001, now);
-    g.gain.exponentialRampToValueAtTime(vol, now + .02);
-    g.gain.exponentialRampToValueAtTime(.0001, now + dur);
-    o.connect(g).connect(c.destination);
-    o.start(now); o.stop(now + dur + .05);
-  },
-
-  noise({ t = 0, dur = .15, vol = .05, freq = 700 } = {}) {
-    const c = this.ensure(); if (!c || this.muted) return;
-    const len = Math.max(1, Math.floor(c.sampleRate * dur));
-    const buf = c.createBuffer(1, len, c.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
-    const src = c.createBufferSource(); src.buffer = buf;
-    const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq;
-    const g = c.createGain(); g.gain.value = vol;
-    src.connect(f).connect(g).connect(c.destination);
-    src.start(c.currentTime + t);
-  },
-
-  pop(i = 0)  { this.tone(520 + i * 70, { type: 'triangle', dur: .18, vol: .055 });
-                this.tone(1040 + i * 70, { t: .03, dur: .14, vol: .028 }); },
-  chime()     { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) =>
-                  this.tone(f, { t: i * .09, dur: .55, vol: .05 }));
-                this.tone(1567.98, { t: .42, dur: .8, vol: .03 }); },
-  thunk()     { this.tone(150, { slide: 52, dur: .22, vol: .13 });
-                this.noise({ dur: .12, vol: .09, freq: 320 }); },
-  whoosh()    { this.noise({ dur: .45, vol: .045, freq: 1400 }); },
-  squeak()    { this.tone(880, { slide: 1500, dur: .16, type: 'triangle', vol: .05 }); },
-  tick(n = 0) { this.tone(620 + n * 45, { type: 'triangle', dur: .09, vol: .03 }); }
-};
-
 const muteBtn = $('#mute');
-function renderMute() { muteBtn.textContent = AudioFX.muted ? '🔇' : '🔊'; }
-muteBtn.addEventListener('click', () => {
-  AudioFX.muted = !AudioFX.muted;
-  store.set('wits_muted', AudioFX.muted ? '1' : '0');
+function renderMute() { muteBtn.textContent = Sound.muted ? '🔇' : '🔊'; }
+
+muteBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  Sound.unlock();
+  Sound.setMuted(!Sound.muted);
   renderMute();
 });
 renderMute();
+
+/* the audio context can only start inside a real gesture */
+let audioStarted = false;
+function wakeAudio() {
+  if (audioStarted) return;
+  audioStarted = true;
+  Sound.unlock();
+  if (!Sound.muted) { Sound.startAmbient(); Sound.envelopeAppear(); }
+}
+['pointerdown', 'touchstart', 'keydown'].forEach(ev =>
+  addEventListener(ev, wakeAudio, { once: true, passive: true }));
 
 /* ============================================================
    canvases — night sky + fx layer
@@ -283,7 +245,10 @@ function goTo(id) {
   $$('.scene').forEach(s => s.classList.toggle('active', s.id === id));
   T.scene(id);
   if (id === 'scene-letter') startLetter();
-  if (id === 'scene-question') $('#scene-question').classList.add('play');
+  if (id === 'scene-question') {
+    $('#scene-question').classList.add('play');
+    Sound.questionAppear();          /* ambient drops, two soft low pulses */
+  }
 }
 
 /* the Yes/No buttons fade in 3.5s into the question scene and finish
@@ -298,13 +263,17 @@ envelope.addEventListener('click', () => {
   if (state.opened) return;
   state.opened = true;
   T.event('envelope_open', { waitedMs: T.sceneMs() });
-  AudioFX.whoosh();
+  Sound.envelopeOpen();
   envelope.classList.add('open');
   setTimeout(() => {
     const r = envelope.getBoundingClientRect();
     sparkleBurst(r.left + r.width / 2, r.top + r.height / 2, 46);
   }, 620);
-  setTimeout(() => goTo('scene-letter'), REDUCED ? 700 : 1300);
+  setTimeout(() => {
+    /* only advance if she is still here — a pending timer must never
+       drag her back from a scene she has already moved on to */
+    if ($('#scene-arrival').classList.contains('active')) goTo('scene-letter');
+  }, REDUCED ? 700 : 1300);
 });
 
 /* ============================================================
@@ -320,12 +289,16 @@ async function startLetter() {
     const caret = document.createElement('span');
     caret.className = 'caret';
     p.appendChild(caret);
+    let n = 0;
     for (const ch of para) {
       caret.before(document.createTextNode(ch));
       if (!state.skipType) {
         let d = 24;
         if ('.!?'.includes(ch)) d = 280;
         else if (',;—'.includes(ch)) d = 140;
+        /* a tick on roughly every 4th character, and never on a space —
+           any more than this and it becomes a typewriter, which it isn't */
+        if (ch.trim() && ++n % 4 === 0) Sound.type();
         await wait(d);
       }
     }
@@ -336,10 +309,13 @@ async function startLetter() {
 }
 $('#letter-card').addEventListener('click', e => {
   if (e.target.id === 'letter-continue') return;
-  if (!state.skipType) T.event('letter_skip', { atMs: T.sceneMs() });
+  if (!state.skipType) { T.event('letter_skip', { atMs: T.sceneMs() }); Sound.skip(); }
   state.skipType = true;
 });
-$('#letter-continue').addEventListener('click', () => goTo('scene-stars'));
+$('#letter-continue').addEventListener('click', () => {
+  Sound.sceneRise();
+  goTo('scene-stars');
+});
 
 /* ============================================================
    scene 3 — the constellation
@@ -390,7 +366,7 @@ function foundStar(i, btn) {
   btn.classList.add('found');
   state.found++;
   T.event('star_found', { index: i + 1, total: state.found, atMs: T.sceneMs() });
-  AudioFX.pop(state.found);
+  Sound.starFound(state.found);
   const r = btn.getBoundingClientRect();
   sparkleBurst(r.left + r.width / 2, r.top + r.height / 2, 14);
   $('#star-count').textContent = `${state.found} / ${SCATTER.length}`;
@@ -401,6 +377,7 @@ function foundStar(i, btn) {
 async function completeConstellation() {
   T.event('constellation_complete', { ms: T.sceneMs() });
   await wait(900);
+  Sound.constellationMove();
   starBtns.forEach((b, i) => {
     b.style.transitionDelay = (i * 90) + 'ms';
     b.style.left = HEART[i].x + '%';
@@ -409,7 +386,7 @@ async function completeConstellation() {
   await wait(REDUCED ? 900 : 1500);
   constellationDone = true;
   drawConstellation(true);
-  AudioFX.chime();
+  Sound.constellationComplete();
   await wait(REDUCED ? 400 : 1300);
   $('#const-label').classList.add('show');
   $('#stars-continue').classList.add('show');
@@ -444,102 +421,152 @@ function drawConstellation(animate) {
 $('#stars-continue').addEventListener('click', () => goTo('scene-question'));
 
 /* ============================================================
-   scene 4 — the question & the fleeing No
+   scene 4 — the question
+
+   The No button hops away a few times as a joke, then settles and
+   becomes a completely normal, working button. She always gets a
+   real answer — a gag that traps her into Yes isn't a gag, and an
+   answer she couldn't refuse isn't worth having.
    ============================================================ */
 const yesBtn = $('#yes-btn');
 const noBtn = $('#no-btn');
 const dodgeCap = $('#dodge-cap');
 
+/* Live viewport, read at the moment of the jump. The cached canvas
+   W/H go stale whenever a phone hides its address bar or rotates,
+   and a stale height puts the button below the fold where she can
+   never see it again. visualViewport is the accurate one on mobile. */
+const vpW = () => Math.round(window.visualViewport?.width  || innerWidth);
+const vpH = () => Math.round(window.visualViewport?.height || innerHeight);
+
+/* Pick a landing spot anywhere on screen: as far from her finger as
+   we can manage, never overlapping Yes, never past an edge. */
 function randTarget(from) {
-  const bw = noBtn.offsetWidth || 90, bh = noBtn.offsetHeight || 48, pad = 16;
-  const maxX = Math.max(pad, W - bw - pad);
-  const maxY = Math.max(pad, H - bh - pad);
+  const bw = noBtn.offsetWidth || 90, bh = noBtn.offsetHeight || 48;
+  const pad = 12;
+  const vw = vpW(), vh = vpH();
+  const maxX = Math.max(pad, vw - bw - pad);
+  const maxY = Math.max(pad, vh - bh - pad);
   const yr = yesBtn.getBoundingClientRect();
-  let best = { x: pad, y: pad }, bestD = -1;
-  for (let i = 0; i < 26; i++) {
+  const GUARD = 64;                 /* keep-out ring around Yes */
+
+  let best = null, bestD = -1;
+  for (let i = 0; i < 40; i++) {
     const x = rand(pad, maxX), y = rand(pad, maxY);
     const cx = x + bw / 2, cy = y + bh / 2;
-    if (cx > yr.left - 50 && cx < yr.right + 50 && cy > yr.top - 50 && cy < yr.bottom + 50) continue;
-    const d = from ? dist(cx, cy, from.x, from.y) : 999;
+    if (cx > yr.left - GUARD && cx < yr.right + GUARD &&
+        cy > yr.top - GUARD && cy < yr.bottom + GUARD) continue;
+    const d = from ? dist(cx, cy, from.x, from.y) : 1e9;
     if (d > bestD) { bestD = d; best = { x, y }; }
-    if (d > 180) return { x, y };
+    /* far enough away to be uncatchable — take it and stop looking */
+    if (d > Math.min(vw, vh) * 0.45) return { x, y };
   }
-  return best;
+  /* every sample landed on Yes (a very small screen) — go to a corner */
+  return best || { x: pad, y: maxY };
+}
+
+const DODGE_LIMIT = CONFIG.DODGE_LIMIT ?? 3;
+
+/* Has it finished being a joke and become a real button? */
+const noHasSettled = () => state.dodges >= DODGE_LIMIT;
+
+function settleNo() {
+  noBtn.classList.add('settled');
+  noBtn.removeAttribute('tabindex');        /* reachable by keyboard again */
+  dodgeCap.textContent = CONFIG.DODGE_LINES[CONFIG.DODGE_LINES.length - 1];
+  $('#no-hint').textContent = CONFIG.NO_SETTLED_HINT || '';
+  $('#no-hint').classList.add('show');
 }
 
 function dodge(from) {
-  if (state.fled || state.saidYes) return;
-  const now = performance.now();
-  if (now - state.lastDodge < 220) return;
-  state.lastDodge = now;
+  if (state.saidYes || noHasSettled()) return;
+  const t0 = performance.now();
+  if (t0 - state.lastDodge < 90) return;
+  state.lastDodge = t0;
 
+  /* first move: detach it from the flex row and pin it to the viewport */
   if (!noBtn.classList.contains('fleeting')) {
     const r = noBtn.getBoundingClientRect();
     noBtn.style.left = r.left + 'px';
     noBtn.style.top = r.top + 'px';
     noBtn.classList.add('fleeting');
   }
+
   state.dodges++;
   const t = randTarget(from);
   noBtn.style.left = t.x + 'px';
   noBtn.style.top = t.y + 'px';
-  noBtn.style.setProperty('--s', Math.max(.42, Math.pow(.88, state.dodges)).toFixed(3));
-  yesBtn.style.setProperty('--ys', Math.min(1.45, 1 + state.dodges * .06).toFixed(3));
+
   dodgeCap.textContent = CONFIG.DODGE_LINES[Math.min(state.dodges - 1, CONFIG.DODGE_LINES.length - 1)];
-  AudioFX.tick(state.dodges);
+  Sound.noTap();
   T.event('no_dodge', { n: state.dodges, atMs: T.sceneMs() });
-  if (state.dodges >= 7) flee();
+
+  if (noHasSettled()) settleNo();
 }
 
-function flee() {
-  state.fled = true;
-  T.event('no_fled', { atMs: T.sceneMs() });
-  AudioFX.squeak();
-  dodgeCap.textContent = CONFIG.GIVE_UP_LINE;
-  noBtn.classList.add('flee');
-  setTimeout(() => {
-    noBtn.style.display = 'none';
-    yesBtn.classList.add('solo');
-    if (CONFIG.ALLOW_REAL_NO) $('#real-no').classList.add('show');
-  }, REDUCED ? 600 : 1500);
+/* She chose No, and meant it. */
+function acceptNo() {
+  if (state.saidYes || state.answeredNo) return;
+  state.answeredNo = true;
+  T.event('real_no', { atMs: T.sceneMs(), dodges: state.dodges });
+  Sound.noTap();
+  $('.q-wrap').innerHTML =
+    `<p class="q-line q1" style="opacity:1;transform:none">${CONFIG.REAL_NO_MESSAGE}</p>`;
 }
 
-noBtn.addEventListener('pointerdown', e => { e.preventDefault(); dodge({ x: e.clientX, y: e.clientY }); });
-noBtn.addEventListener('touchstart', e => {
-  e.preventDefault();
-  const t = e.touches[0];
-  dodge(t ? { x: t.clientX, y: t.clientY } : null);
-}, { passive: false });
-noBtn.addEventListener('click', e => { e.preventDefault(); dodge(null); });
-noBtn.addEventListener('contextmenu', e => e.preventDefault());
+/* While it's still joking, a press start makes it hop. Once it has
+   settled these do nothing and the ordinary click below takes over. */
+['pointerdown', 'touchstart'].forEach(ev => {
+  noBtn.addEventListener(ev, e => {
+    if (noHasSettled()) return;             /* let the real click through */
+    e.preventDefault();
+    const p = e.touches ? e.touches[0] : e;
+    dodge(p ? { x: p.clientX, y: p.clientY } : null);
+  }, { passive: false });
+});
 
+noBtn.addEventListener('click', e => {
+  if (!noHasSettled()) { e.preventDefault(); return; }
+  acceptNo();
+});
+
+/* desktop: it shies away from the cursor, but only until it settles */
 document.addEventListener('mousemove', e => {
   if (!$('#scene-question').classList.contains('active')) return;
-  if (state.fled || state.saidYes || !matchMedia('(pointer:fine)').matches) return;
+  if (state.saidYes || noHasSettled() || !matchMedia('(pointer:fine)').matches) return;
   const r = noBtn.getBoundingClientRect();
   if (!r.width) return;
-  if (dist(e.clientX, e.clientY, r.left + r.width / 2, r.top + r.height / 2) < 95) {
+  if (dist(e.clientX, e.clientY, r.left + r.width / 2, r.top + r.height / 2) < 100) {
     dodge({ x: e.clientX, y: e.clientY });
   }
 });
 
-$('#real-no').addEventListener('click', () => {
-  T.event('real_no');
-  $('.q-wrap').innerHTML =
-    `<p class="q-line q1" style="opacity:1;transform:none">${CONFIG.REAL_NO_MESSAGE}</p>`;
-});
+/* If the viewport changes mid-chase — rotation, or a phone hiding its
+   address bar — pull the button back inside so it can never be
+   stranded off screen. */
+function keepNoOnScreen() {
+  if (!noBtn.classList.contains('fleeting')) return;
+  const bw = noBtn.offsetWidth, bh = noBtn.offsetHeight;
+  noBtn.style.left = clamp(parseFloat(noBtn.style.left) || 0, 12, Math.max(12, vpW() - bw - 12)) + 'px';
+  noBtn.style.top  = clamp(parseFloat(noBtn.style.top) || 0, 12, Math.max(12, vpH() - bh - 12)) + 'px';
+}
+addEventListener('resize', keepNoOnScreen);
+addEventListener('orientationchange', () => setTimeout(keepNoOnScreen, 250));
+window.visualViewport?.addEventListener('resize', keepNoOnScreen);
 
 yesBtn.addEventListener('click', () => {
-  if (state.saidYes) return;
+  if (state.saidYes || state.answeredNo) return;
   state.saidYes = true;
   T.event('yes', {
     hesitationMs: Math.max(0, T.sceneMs() - BTNS_VISIBLE_AT),
     dodgesFirst: state.dodges
   });
-  AudioFX.chime();
+  Sound.yes();
+  Sound.celebrate();
   spawnConfetti();
+  Sound.confettiSparkle();
   goTo('scene-party');
-  setTimeout(() => spawnConfetti(), 900);
+  setTimeout(() => { spawnConfetti(); Sound.confettiSparkle(); }, 900);
   setTimeout(() => {
     if ($('#scene-party').classList.contains('active')) goTo('scene-plan');
   }, REDUCED ? 2200 : 3200);
@@ -553,8 +580,6 @@ function fmtDate(d) {
 }
 
 function buildPlan() {
-  $('#plan-cafe').textContent =
-    CONFIG.CAFE_NAME + (CONFIG.CAFE_AREA ? ' · ' + CONFIG.CAFE_AREA : '');
   const dg = $('#date-grid');
   for (let i = 0; i < CONFIG.DAYS_AHEAD; i++) {
     const d = new Date();
@@ -570,7 +595,7 @@ function buildPlan() {
       dg.querySelectorAll('.sel').forEach(x => x.classList.remove('sel'));
       b.classList.add('sel');
       T.event('date_pick', { date: fmtDate(d), daysOut: i });
-      AudioFX.pop(2);
+      Sound.dayPick();
       updatePreview();
     });
     dg.appendChild(b);
@@ -585,7 +610,7 @@ function buildPlan() {
       tg.querySelectorAll('.sel').forEach(x => x.classList.remove('sel'));
       b.classList.add('sel');
       T.event('time_pick', { slot });
-      AudioFX.pop(4);
+      Sound.timePick();
       updatePreview();
     });
     tg.appendChild(b);
@@ -594,6 +619,8 @@ function buildPlan() {
 
 function updatePreview() {
   const ok = state.date && state.slot;
+  /* the moment both halves are chosen, and only then */
+  if (ok && !state.bothPicked) { state.bothPicked = true; Sound.bothPicked(); }
   $('#preview').textContent = ok
     ? `${fmtDate(state.date)} · ${state.slot}`
     : state.date ? `${fmtDate(state.date)} · pick a time ✨`
@@ -636,11 +663,12 @@ $('#book-btn').addEventListener('click', () => {
     slot: state.slot,
     decidedInMs: T.sceneMs()
   });
-  AudioFX.pop(5);
+  Sound.ticketSlide();
   goTo('scene-ticket');
   setTimeout(() => {
     $('#ticket').classList.add('stamped');
-    AudioFX.thunk();
+    Sound.stamp();
+    setTimeout(() => Sound.finalChime(), 420);
     const tr = $('#ticket').getBoundingClientRect();
     sparkleBurst(tr.right - 80, tr.bottom - 70, 20);
     if (!REDUCED) {

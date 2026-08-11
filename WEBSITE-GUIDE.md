@@ -38,13 +38,13 @@ reason you like her. When she finds the sixth, all six **glide across the sky an
 themselves into a heart**, and a line draws itself between them like a real star chart. It's
 labelled *"The Tehniya Constellation — discovered tonight."*
 
-Then the question. **Yes** glows. **No** runs away — and on a phone it teleports the instant
-she tries to tap it, shrinking a little each time, with a new joke underneath. After seven
-tries it squeaks, gives up, and waddles off the bottom of the screen.
+Then the question. **Yes** glows. **No** hops away three times as a joke — then stops, settles,
+and becomes a completely normal button she can press for real.
 
-She taps Yes. Confetti, hearts, a chime. Then a picker to choose the day and time. Then a
-ticket that stamps itself **CONFIRMED**, with her constellation printed faintly in the
-background.
+If she says yes: confetti, hearts, a chime, then a picker to choose the day and time, then a
+ticket that stamps itself **CONFIRMED** with her constellation printed faintly behind it.
+
+If she says no: a short, warm message and nothing else. No guilt, no second ask.
 
 The whole thing is about 3–4 minutes. It works offline-ish, loads instantly, and is built for
 a phone held in one hand.
@@ -55,11 +55,11 @@ a phone held in one hand.
 
 | | What | Where |
 |---|---|---|
-| ⚠️ | **The cafe name is still a placeholder.** It reads `★ CAFE NAME HERE ★` and it prints on the ticket. | [`js/config.js`](js/config.js) line 11 |
-| ⚠️ | **The six reasons are my generic drafts.** Replace them with real ones. This is the scene she'll remember — a specific memory beats anything I can write. | [`js/config.js`](js/config.js) line 31 |
-| ☐ | Open it on your actual phone once, start to finish. | — |
-| ☐ | Clear the analytics so your own testing isn't in the data. | Admin panel → *Clear all data* |
-| ☐ | Check the letter sounds like you, not like a website. | [`js/config.js`](js/config.js) line 22 |
+| ☐ | **Read the letter and the six lines out loud.** If any of it sounds like something you wouldn't actually say, change it — that's the whole test. | [`js/config.js`](js/config.js) `LETTER`, `REASONS` |
+| ☐ | The venue reads **"Yet to be decided"** on purpose. Fill it in when you've picked the place. | [`js/config.js`](js/config.js) `CAFE_NAME` |
+| ☐ | Open it on your actual phone once, start to finish, with the volume up. | — |
+| ☐ | Try pressing **No** yourself once, so you know what she'd see. | — |
+| ☐ | Clear your test runs so they aren't in the data. | Admin → *Clear my tests* |
 
 ---
 
@@ -108,11 +108,13 @@ a comma — so it reads like someone actually writing and thinking, not a machin
 
 > *Tehniya,*
 >
-> I've started this a hundred different ways — in my head, on walks, in messages I typed out and then deleted.
+> I wasn't really sure how to say this without making it awkward, so I thought I'd do it a little differently.
 >
-> Every version sounded better when the sky was involved. So this time, I borrowed some stars.
+> I know I don't know you as well as I'd like to yet, but I've genuinely enjoyed talking to you and I've found myself wanting to know you better.
 >
-> Six of them are holding the things I never quite said out loud.
+> So instead of overthinking it or trying to find the perfect way to say it, I thought I'd just be honest.
+>
+> There's a few things I've noticed about you along the way.
 >
 > Find them?
 
@@ -137,7 +139,7 @@ This is the heart of the site.
 
 The header reads:
 
-> ## six stars are holding something.
+> ## Six stars are holding a few things I've noticed.
 > find them ✨  **0 / 6**
 
 Six four-pointed stars are scattered across the sky at different positions, each pulsing on its
@@ -156,18 +158,19 @@ rather than animated).
 
 Tapping an already-found star shows its reason again. She can re-read as many times as she likes.
 
-### ⚠️ The six reasons — currently my placeholder text
+### The six things
 
-1. *Your laugh. It genuinely makes bad days shorter.*
-2. *The way you get excited about little things — it's contagious.*
-3. *You're kind when nobody's watching. I noticed.*
-4. *Talking to you is my favorite part of any day. It's not close.*
-5. *You make ordinary places feel like somewhere worth staying.*
-6. *Somehow every good song started sounding like you.*
+1. *Your smile. It's honestly hard not to notice.*
+2. *You have this really cute energy about you.*
+3. *I feel like there's a lot more to you than I've figured out yet.*
+4. *I actually like our random conversations.*
+5. *I don't know you as well as I'd like to yet.*
+6. *But somehow, I've still found myself wanting to know you better.*
 
-**Replace these.** They're decent, but they're generic — they'd work for anyone. One real
-memory ("the thing you said about the rain on the way back from—") will land harder than all
-six of these combined.
+These are written to stay inside what you could honestly claim to know. Nothing here asserts a
+personality trait you'd have to have known her for months to observe — 5 and 6 in particular
+say the quiet part out loud, which is what makes the rest land as sincere rather than
+flattering.
 
 ### When she finds the sixth
 
@@ -203,7 +206,7 @@ gaps are the point. It should feel like someone working up to it.
 
 > *So, Tehniya…*
 >
-> there's something I've been wanting to ask you for a while now.
+> There's something I've been wanting to ask you.
 >
 > # Will you go out with me?
 
@@ -212,61 +215,46 @@ At 3.5 seconds, two buttons fade in:
 - **Yes ✨** — gold-to-pink gradient, glowing, and it *pulses* continuously
 - **No** — small, grey, flat
 
-### The No button — how it actually works
+### The No button — the joke, then the real choice
 
-This is the part people get wrong, so it's built carefully:
+**It hops away exactly three times, then stops and becomes an ordinary working button.**
 
-**On a computer**, it flees when the cursor gets within 95 pixels. She never has to click — it
-runs from the approach.
+The tease is still there, but it has a hard stop. She always gets to give a real answer.
 
-**On a phone** — and she will almost certainly be on a phone — there is no cursor to detect. So
-it listens for the touch *starting* and teleports before the tap can complete. It's wired to
-three separate events (`pointerdown`, `touchstart`, `click`) so it cannot be caught on any
-browser.
+The three hops:
 
-Every escape:
+- It tests 40 random positions across the screen and takes the one furthest from her finger,
+  rejecting anything within 64px of Yes or past a screen edge.
+- On a computer it shies away when the cursor comes within 100px; on a phone it listens for
+  the touch beginning and moves before the tap lands.
+- A soft neutral click plays. Not mocking, not sad.
+- The caption changes each time:
 
-- It picks a new spot by testing 26 random positions and choosing the one **furthest from her
-  finger**, while refusing any spot within 50px of the Yes button and any spot off-screen. It
-  can never hide where she can't reach it, and never lands under Yes.
-- It **shrinks to 88% of its size**, compounding — by the seventh escape it's about 41% of
-  where it started.
-- **Yes grows** by 6% each time, up to 145%.
-- A rising *tick* sound plays, higher each time.
-- A new caption appears underneath:
+> 1. *okay, that one's a bit shy 😅*
+> 2. *hang on, let me catch it…*
+> 3. *alright — it'll hold still now. your call 💙*
 
-> 1. *nice try 😏*
-> 2. *hm. that button seems… shy.*
-> 3. *the stars said no to your no.*
-> 4. *you're fast. it's faster.*
-> 5. *it's not even a real button, honestly.*
-> 6. *physics itself is against this.*
-> 7. *okay, now it's just showing off.*
+**After the third hop it settles for good.** It stops running from the cursor, its border
+brightens so it looks pressable again, it returns to keyboard tab order, and a small grey line
+appears underneath:
 
-**On the seventh escape it gives up.** A squeak plays, and the button wobbles left and right
-while falling off the bottom of the screen. The caption changes to:
+> *(both buttons work, promise)*
 
-> *well… that settles that 😌*
+### If she chooses No
 
-Yes is then left alone in the centre at 135% size.
+The page replaces the question with:
 
-It's also removed from keyboard tab order, so she can't reach it with a keyboard either. The
-joke holds.
+> *That's completely okay — thank you for being honest with me. I'm still really glad I asked. 💙*
 
-### The escape hatch (currently off)
+No guilt, no pleading, no second chance prompt, no sad sound. She answered, and that's the end
+of it.
 
-There's a setting called `ALLOW_REAL_NO`, set to `false`. If you ever flip it to `true`, then
-after the No button flees, a small dotted-underline link appears:
+Change the number of hops with `DODGE_LIMIT` in [`js/config.js`](js/config.js) — set it to `0`
+and the button never runs at all.
 
-> *need a real no? that's okay — tap here 💙*
-
-And if she taps it, everything is replaced with:
-
-> *That's okay. Thank you for being honest with me. 💙*
-
-It's off because you didn't ask for it. It's there because I think it's worth knowing you have
-the option — a gag that can't be escaped is funny for about six seconds, and then it isn't.
-Your call entirely.
+**One safeguard worth knowing:** if the viewport changes mid-hop — she rotates the phone, or
+the address bar slides away — the button is pulled back inside the screen. Without that it
+could be stranded below the fold, which is a bug I hit and fixed during testing.
 
 ---
 
@@ -301,7 +289,7 @@ only if she's still on this scene, so it can't yank her out of somewhere else.
 
 A glass card:
 
-> TABLE FOR TWO ✦ ★ CAFE NAME HERE ★    ← ⚠️ *this is the placeholder*
+> TABLE FOR TWO ✦
 >
 > ## pick our moment ☕
 >
@@ -345,10 +333,11 @@ barcode.
 
 > ADMIT TWO                    ✦ ✦
 >
-> ## ★ CAFE NAME HERE ★
+> ## Yet to be decided
 >
 > WHO — **Tehniya + one (very excited)**
-> WHEN — **Saturday, Aug 15 · 4:00 PM**
+> WHEN — **Saturday, Aug 15 · 4:00 PM**  ← *whatever she picked*
+> WHERE — **somewhere we'll pick together ✦**
 >
 > ---
 > ▌▌▐ ▌▐▌ ▌▌▐ ▌▐▌ ▌▌▐ (barcode)
@@ -403,20 +392,38 @@ A canvas behind everything, redrawn every frame:
 
 ### Sound
 
-Every sound is **generated by code** — there are no audio files. That means nothing to download,
-nothing to buffer, and no copyright issue.
+Every sound is **generated by code** — no audio files, nothing to download, no copyright issue.
+It lives in [`js/audio.js`](js/audio.js).
 
-| Sound | Where |
+The palette is **struck glass, tiny sparkles, soft paper, and low warm air**. The thing doing
+most of the work is a generated reverb — a small glass room — which is what makes a sine wave
+read as a struck chime rather than a beep. Nothing is loud; everything sits well under the
+volume of the visuals.
+
+| Scene | What you hear |
 |---|---|
-| Whoosh | Opening the envelope |
-| Pop (rising pitch) | Each star found |
-| Four-note chime | Constellation completing, and saying Yes |
-| Tick (rising) | Each No-button escape |
-| Squeak | The No button giving up |
-| Thunk + noise | The ticket stamp |
+| Envelope | soft paper → a whoosh → one glass chime as the seal goes → a few sparkles |
+| Letter | an almost-inaudible paper tick on roughly every fourth character, never on spaces |
+| Skip | a single soft swish |
+| Each star | a tiny sparkle, then a warm glass note |
+| Constellation | the six notes rise in sequence, then one sustained chord left to ring out |
+| The question | the ambience drops away, and two soft low pulses |
+| No button | a neutral soft click — the same whether it hops or she presses it for real |
+| Yes | a bright chime into a short rising flourish, then it settles fast |
+| Day / time | two different gentle chimes, then a small confirmation when both are set |
+| Ticket | card sliding, a low stamp, one final warm chime — then the night goes quiet |
 
-Sounds only ever start **after she taps something**, which is what browsers require — nothing
-auto-plays. There's a 🔊 button top-right to mute, and her choice is remembered.
+**The star notes are a C major pentatonic scale, played in the order she finds them.** That's
+deliberate: any subset of a pentatonic scale is consonant, so however she taps, it resolves into
+something that sounds composed rather than random.
+
+There's a **very quiet ambient bed** — two low tones a fifth apart, slightly detuned so they
+drift, plus a whisper of filtered air that slowly opens and closes. It's texture, not music;
+there's no melody and nothing loops audibly. It fades in over four seconds, ducks to a third
+during the question, and fades out for good after the final chime.
+
+Nothing plays until she touches the screen — that's both a browser requirement and the right
+behaviour. 🔊 top-right mutes everything, and her choice is remembered.
 
 ### Sparkles
 
@@ -456,44 +463,40 @@ tap to open ✨                                       (index.html)
 psst — it has tiny sounds. volume up 🎧              (index.html)
 
 Tehniya,
-I've started this a hundred different ways — in my head, on walks, in messages I typed out and then deleted.
-Every version sounded better when the sky was involved. So this time, I borrowed some stars.
-Six of them are holding the things I never quite said out loud.
+I wasn't really sure how to say this without making it awkward, so I thought I'd do it a little differently.
+I know I don't know you as well as I'd like to yet, but I've genuinely enjoyed talking to you and I've found myself wanting to know you better.
+So instead of overthinking it or trying to find the perfect way to say it, I thought I'd just be honest.
+There's a few things I've noticed about you along the way.
 Find them?
 keep going ✨                                        (index.html)
 
-six stars are holding something.                     (index.html)
+Six stars are holding a few things I've noticed.     (index.html)
 find them ✨  0 / 6                                  (index.html)
-  ✦ Your laugh. It genuinely makes bad days shorter.
-  ✦ The way you get excited about little things — it's contagious.
-  ✦ You're kind when nobody's watching. I noticed.
-  ✦ Talking to you is my favorite part of any day. It's not close.
-  ✦ You make ordinary places feel like somewhere worth staying.
-  ✦ Somehow every good song started sounding like you.
+  ✦ Your smile. It's honestly hard not to notice.
+  ✦ You have this really cute energy about you.
+  ✦ I feel like there's a lot more to you than I've figured out yet.
+  ✦ I actually like our random conversations.
+  ✦ I don't know you as well as I'd like to yet.
+  ✦ But somehow, I've still found myself wanting to know you better.
 The Tehniya Constellation                            (index.html)
 discovered tonight                                   (index.html)
 there's one more thing…                              (index.html)
 
 So, Tehniya…                                         (index.html)
-there's something I've been wanting to ask you for a while now.
+There's something I've been wanting to ask you.
 Will you go out with me?
 Yes ✨                                               (index.html)
 No                                                   (index.html)
-  nice try 😏
-  hm. that button seems… shy.
-  the stars said no to your no.
-  you're fast. it's faster.
-  it's not even a real button, honestly.
-  physics itself is against this.
-  okay, now it's just showing off.
-well… that settles that 😌
-need a real no? that's okay — tap here 💙            (index.html, hidden by default)
-That's okay. Thank you for being honest with me. 💙  (hidden by default)
+  okay, that one's a bit shy 😅
+  hang on, let me catch it…
+  alright — it'll hold still now. your call 💙
+(both buttons work, promise)
+That's completely okay — thank you for being honest with me. I'm still really glad I asked. 💙
 
 YESSS!!! 🎉
 okay okay okay. breathe. planning mode: activated.
 
-table for two ✦ [CAFE]                               (index.html)
+table for two ✦                                      (index.html)
 pick our moment ☕                                   (index.html)
 the day / the time                                   (index.html)
 pick a day & a time ✨                               (index.html)
@@ -530,7 +533,10 @@ tehniya_project/
 │
 ├── js/main.js          The engine. Starfield, scene transitions, typewriter,
 │                       constellation maths, No-button escape logic, confetti
-│                       physics, the calendar, the sound synthesiser.
+│                       physics, the calendar.
+│
+├── js/audio.js         The sound design. Synthesised glass, sparkles, paper
+│                       and air, all through a generated reverb.
 │
 ├── js/track.js         Analytics. Sends journey milestones to your local
 │                       server. If no server is running it fails silently and
@@ -538,6 +544,8 @@ tehniya_project/
 │
 ├── og.jpg              The starry image shown when you paste the link.
 ├── vercel.json         Tells Vercel to send noindex headers.
+│
+├── START-ADMIN.bat     Double-click this to run the dashboard. Windows only.
 │
 └── server/             ← Runs on YOUR machine only. Never deployed.
     ├── server.js       Serves the site, records events into SQLite,
@@ -554,19 +562,25 @@ Open [`js/config.js`](js/config.js). Everything below is in that one file.
 
 | I want to… | Change |
 |---|---|
-| Fix the cafe name ⚠️ | `CAFE_NAME` — and `CAFE_AREA` if you want the location on the ticket |
-| Rewrite the reasons ⚠️ | `REASONS` — six strings. Keep them under ~90 characters so they fit the card |
+| Set the cafe | `CAFE_NAME`, and `CAFE_AREA` for the locality line |
+| Rewrite the six star lines | `REASONS` — six strings. Keep them under ~90 characters so they fit the card |
 | Rewrite the letter | `LETTER` — one string per paragraph. Add or remove paragraphs freely |
 | Change the question | `QUESTION` |
 | Change the time slots | `TIME_SLOTS` |
 | Offer more/fewer days | `DAYS_AHEAD` (currently 14) |
-| Rewrite the No-button jokes | `DODGE_LINES` — the button gives up after 7 tries regardless of how many lines there are |
-| Give her a real way to say no | `ALLOW_REAL_NO: true` |
+| Make No hop more or fewer times | `DODGE_LIMIT` (currently 3). `0` means it never hops |
+| Rewrite the No-button captions | `DODGE_LINES` — the last one shows when it settles |
+| Change what she sees if she says no | `REAL_NO_MESSAGE` |
 | Change the final message | `NUDGE_MAIN` and `NUDGE_SUB` |
 
-**A note on the reasons:** more than six starts to feel like a chore to tap through, and fewer
-than six makes a poor heart shape. Six is the number the constellation geometry is built around.
-If you change the count you'll need to edit the `HEART` coordinates in `js/main.js` too.
+**A note on the six lines:** more than six is a chore to tap through, and fewer makes a poor
+heart. Six is what the constellation geometry is built around — change the count and you'll
+need to edit the `HEART` coordinates in `js/main.js` too.
+
+**A note on tone:** the copy is deliberately written to stay inside what you could honestly
+claim to know about her. If you rewrite it, the test is simple — would you say this sentence to
+her face, at this point in knowing her? If not, it'll read as performance rather than honesty,
+and she'll feel the difference even if she can't name it.
 
 ### Previewing your changes
 

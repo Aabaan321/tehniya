@@ -31,6 +31,10 @@ and the dashboard don't change at all.
 
 ## Running it
 
+**Double-click `START-ADMIN.bat`.** It starts the server and opens the dashboard for you.
+
+Or from a terminal:
+
 ```bash
 node --no-warnings server/server.js
 ```
@@ -45,6 +49,19 @@ node --no-warnings server/server.js
 Needs Node 22.5+ (you have 24.13). **Zero dependencies** — it uses Node's built-in SQLite, so
 there's no `npm install`.
 
+### If `/admin` doesn't load
+
+Almost always one of these:
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| "This site can't be reached" | The server isn't running | Double-click `START-ADMIN.bat` and **leave the window open** |
+| 404 on your Vercel link | `server/` is never deployed, by design | The dashboard is local only — use `localhost:3000/admin` |
+| Nothing happens when you open `index.html` directly | `file://` has no server behind it | Always go through `localhost:3000` |
+| "nope, try again" | Wrong password | It's `stardust` |
+
+**The server only runs while that black window is open.** Close it and the dashboard stops.
+
 ### Changing the password
 
 ```bash
@@ -56,6 +73,37 @@ ADMIN_PASSWORD=whatever node --no-warnings server/server.js
 Find your PC's local IP (`ipconfig` → IPv4 Address, something like `192.168.1.7`), then send
 her `http://192.168.1.7:3000`. Only works while you're on the same wifi and the server is
 running. Windows Firewall will likely prompt the first time — allow it on private networks.
+
+---
+
+## Telling your tests apart from her visit
+
+**Your own testing never touches the real numbers.** A visit is filed as a test when:
+
+- it was opened on **localhost**, or
+- the URL ends in **`?test=1`**
+
+Anything else counts as real. You can force the opposite with **`?real=1`** if you ever want to
+test the "real visit" path.
+
+The dashboard has two separate sections:
+
+- **Real visits** — the headline numbers come only from these
+- **Your test runs** — your three most recent, kept completely out of the stats
+
+Every visit card shows a device block so you can tell at a glance who it was:
+
+> **Device** Windows · **Browser** Chrome · **Window** 944×533 · **Screen** 1920×1080
+> **Touch** no · **Language** en-US · **Timezone** Asia/Calcutta · **Opened via** localhost
+
+If she opens it on her phone, that row will read something like *Android · Chrome · 412×915 ·
+Touch 5 points* — unmistakably not you.
+
+**Got it wrong?** Every card has a button: **"this was me →"** moves a visit into your tests,
+**"this was her →"** promotes a test to a real visit. The headline recounts instantly.
+
+**"Clear my tests"** wipes only your test runs and keeps real visits. **"Clear everything"**
+wipes the lot.
 
 ---
 
@@ -78,7 +126,7 @@ Under it: how many visits, when it was first opened, and how long ago she was la
 | **Time spent** | How long she was actually on the page |
 | **Got as far as** | The furthest scene reached — tells you where she stopped if she stopped |
 | **Stars found** | 0–6 |
-| **No button** | How many times she chased it. `never touched` means she went straight for Yes |
+| **No button** | How many times she made it hop before it settled (max 3) |
 | **Paused before Yes** | Time between the buttons appearing and her tapping Yes |
 | **The date** | What she picked |
 
@@ -116,7 +164,8 @@ It auto-refreshes every 15 seconds, so you can leave it open.
 `no_dodge` · `no_fled` · `yes` (with hesitation) · `real_no` · `date_pick` · `time_pick` ·
 `booked` · `replay` · `blur` / `focus` · `end`
 
-Plus, once per visit: browser, screen size, timezone, phone-or-computer.
+Plus, once per visit: operating system, browser, window size, screen size, touch points,
+language, timezone, and which address it was opened through.
 
 **Not recorded** — deliberately:
 
@@ -138,12 +187,12 @@ means there's no version of this where she feels watched instead of wooed.
 
 ### Clear your own test data
 
-Your testing is in the database right now. Before you send her the link:
+Tests are already excluded from the numbers, so this is optional tidying:
 
-**Dashboard → Clear all data**, or:
+**Dashboard → Clear my tests**, or:
 
 ```bash
-curl -X POST http://localhost:3000/api/reset -H "Content-Type: application/json" -d "{\"password\":\"stardust\"}"
+curl -X POST http://localhost:3000/api/reset -H "Content-Type: application/json" -d "{\"password\":\"stardust\",\"scope\":\"tests\"}"
 ```
 
 ### The database is not in git

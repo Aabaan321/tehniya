@@ -33,16 +33,57 @@ const Track = (() => {
     sid = 's_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
   }
 
+  /* Is this you testing, or is this her?
+       · ?test=1  in the URL          -> always a test
+       · ?real=1  in the URL          -> always counted as real
+       · opened on localhost          -> a test
+     Otherwise it is treated as a real visit. */
+  function isTest() {
+    const p = new URLSearchParams(location.search);
+    if (p.has('real')) return false;
+    if (p.has('test')) return true;
+    return /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  }
+
+  /* enough detail to tell two devices apart at a glance */
+  function describe() {
+    const ua = navigator.userAgent;
+    const browser =
+      /Edg\//.test(ua) ? 'Edge' :
+      /OPR\/|Opera/.test(ua) ? 'Opera' :
+      /SamsungBrowser/.test(ua) ? 'Samsung Internet' :
+      /Firefox\//.test(ua) ? 'Firefox' :
+      /Chrome\//.test(ua) ? 'Chrome' :
+      /Safari\//.test(ua) ? 'Safari' : 'Unknown browser';
+    const os =
+      /Windows NT 10|Windows NT 11/.test(ua) ? 'Windows' :
+      /Windows/.test(ua) ? 'Windows (older)' :
+      /Android/.test(ua) ? 'Android' :
+      /iPhone/.test(ua) ? 'iPhone' :
+      /iPad/.test(ua) ? 'iPad' :
+      /Mac OS X/.test(ua) ? 'Mac' :
+      /Linux/.test(ua) ? 'Linux' : 'Unknown OS';
+    return { browser, os };
+  }
+
   /* read fresh each flush — a tab that starts hidden reports 0x0 */
   function meta() {
     const w = innerWidth || screen.width || 0;
     const h = innerHeight || screen.height || 0;
+    const d = describe();
     return {
       ua: navigator.userAgent,
+      browser: d.browser,
+      os: d.os,
       screen: w && h ? `${w}x${h}` : 'unknown',
+      hw: (screen.width && screen.height) ? `${screen.width}x${screen.height}` : '',
       mobile: matchMedia('(pointer:coarse)').matches || (w > 0 && w < 768),
+      touch: navigator.maxTouchPoints || 0,
+      lang: navigator.language || '',
       tz: (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { return ''; } })(),
-      ref: document.referrer || ''
+      ref: document.referrer || '',
+      host: location.hostname,
+      test: isTest()
     };
   }
 
