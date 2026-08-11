@@ -4,28 +4,43 @@ A local dashboard that shows you what happened when someone went through the pag
 
 ---
 
-## ⚠️ Read this first — the limitation that matters
+## It works on the live link now
 
-**SQLite only works on your own computer.** It's a file on disk. Vercel runs your site on
-throw-away servers with a read-only filesystem — anything written there is deleted immediately,
-and the next visitor may land on a different machine entirely. There is no way to make a
-SQLite file on Vercel collect data.
+`https://tehniya.vercel.app/admin` — password `stardust`.
 
-So, concretely:
+**Nothing to configure on Vercel.** No environment variables, no settings. Push and it works.
 
-| Where she opens it | Does it get recorded? |
-|---|---|
-| `localhost:3000` on your PC | ✅ Yes |
-| `http://<your-IP>:3000` from her phone, same wifi, your server running | ✅ Yes |
-| Your Vercel link | ❌ **No** |
+| Where she opens it | Recorded? | Dashboard |
+|---|---|---|
+| Your Vercel link | ✅ Yes | `tehniya.vercel.app/admin` |
+| `localhost:3000` on your PC | ✅ Yes | `localhost:3000/admin` |
 
-The site itself works perfectly on Vercel either way — `track.js` just fails silently and
-nothing breaks. You simply won't see anything in the dashboard.
+There are two backends and the page picks automatically. On **localhost** it uses the local
+SQLite server. **Anywhere else** it talks to Supabase. Same dashboard, same password, same
+everything — a small label under the title tells you which one you're looking at.
 
-**If you want the live Vercel link to record her visit**, the database has to live somewhere
-reachable from the internet. The change is small — `server.js` isolates all the database work
-in one place. Tell me when you want it and I'll swap the storage layer over; the tracking code
-and the dashboard don't change at all.
+### How the live one is secured
+
+The Supabase key sitting in `js/config.js` is a **publishable** key — it's designed to be
+public, the same way an API endpoint is.
+
+The tables have Row Level Security on with **no policies at all**, which means that key cannot
+read or write them directly. I verified this: a direct table request with the public key
+returns `[]` even when rows exist.
+
+Everything goes through database functions instead, and the read functions check your password
+against a **bcrypt hash stored in the database** before returning anything. A wrong password
+gets an HTTP 403. The password is never in the code.
+
+**Changing the password** — run this in the Supabase SQL editor:
+
+```sql
+select wits_set_password('stardust', 'your-new-password');
+```
+
+**One honest limitation:** the write function is open, so someone who found the key could in
+principle post junk visits. They still couldn't *read* anything. For a date invitation that
+trade-off is the right one; the alternative is a login wall she'd have to get past.
 
 ---
 
@@ -51,16 +66,14 @@ there's no `npm install`.
 
 ### If `/admin` doesn't load
 
-Almost always one of these:
-
 | Symptom | Cause | Fix |
 |---|---|---|
-| "This site can't be reached" | The server isn't running | Double-click `START-ADMIN.bat` and **leave the window open** |
-| 404 on your Vercel link | `server/` is never deployed, by design | The dashboard is local only — use `localhost:3000/admin` |
-| Nothing happens when you open `index.html` directly | `file://` has no server behind it | Always go through `localhost:3000` |
+| 404 on the Vercel link | The new files haven't deployed yet | Redeploy — `admin/index.html` must be in the build |
+| "This site can't be reached" on localhost | The local server isn't running | Double-click `START-ADMIN.bat` and **leave the window open** |
+| Nothing happens opening `index.html` directly | `file://` has no server behind it | Use `localhost:3000` or the Vercel link |
 | "nope, try again" | Wrong password | It's `stardust` |
 
-**The server only runs while that black window is open.** Close it and the dashboard stops.
+The **local** server only runs while that black window is open. The **live** one is always on.
 
 ### Changing the password
 

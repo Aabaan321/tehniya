@@ -15,8 +15,20 @@
 'use strict';
 
 const Track = (() => {
-  const ENDPOINT = '/api/track';
   const FLUSH_MS = 4000;
+
+  /* Two backends. On your PC the local Node server is there, so use
+     it. Anywhere else — the real Vercel link — talk straight to
+     Supabase, which is what makes /admin work on the live site. */
+  const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  const SB_URL = (typeof CONFIG !== 'undefined' && CONFIG.SUPABASE_URL) || '';
+  const SB_KEY = (typeof CONFIG !== 'undefined' && CONFIG.SUPABASE_KEY) || '';
+  const USE_SB = !LOCAL && SB_URL && SB_KEY;
+
+  const ENDPOINT = USE_SB ? `${SB_URL}/rest/v1/rpc/wits_ingest` : '/api/track';
+  const HEADERS = USE_SB
+    ? { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` }
+    : { 'Content-Type': 'application/json' };
 
   const startedAt = Date.now();
   const t0 = performance.now();
@@ -114,27 +126,28 @@ const Track = (() => {
 
   function payload() {
     accrue();
-    return JSON.stringify({
+    const data = {
       sid, startedAt, meta: meta(),
       activeMs: Math.round(activeMs),
       events: queue
-    });
+    };
+    /* the Supabase function takes its argument wrapped */
+    return JSON.stringify(USE_SB ? { payload: data } : data);
   }
 
   function flush(useBeacon) {
     if (dead || !queue.length) return;
     const body = payload();
     queue = [];
-    if (useBeacon && navigator.sendBeacon) {
+
+    /* sendBeacon can't set an apikey header, so on the Supabase path
+       we always use fetch with keepalive instead */
+    if (useBeacon && !USE_SB && navigator.sendBeacon) {
       try { navigator.sendBeacon(ENDPOINT, new Blob([body], { type: 'application/json' })); } catch (e) {}
       return;
     }
-    fetch(ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body,
-      keepalive: true
-    }).catch(() => { dead = true; });
+    fetch(ENDPOINT, { method: 'POST', headers: HEADERS, body, keepalive: true })
+      .catch(() => { dead = true; });
   }
 
   setInterval(() => { accrue(); flush(); }, FLUSH_MS);

@@ -467,7 +467,8 @@ function randTarget(from) {
 
 const DODGE_LIMIT = CONFIG.DODGE_LIMIT ?? 3;
 
-/* Has it finished being a joke and become a real button? */
+/* After this many attempts it stops *evading* — but it keeps wandering
+   the screen. It is then fully pressable: a tap lands wherever it is. */
 const noHasSettled = () => state.dodges >= DODGE_LIMIT;
 
 function settleNo() {
@@ -476,6 +477,32 @@ function settleNo() {
   dodgeCap.textContent = CONFIG.DODGE_LINES[CONFIG.DODGE_LINES.length - 1];
   $('#no-hint').textContent = CONFIG.NO_SETTLED_HINT || '';
   $('#no-hint').classList.add('show');
+  startWander();
+}
+
+/* It never stops moving and it never hides. Once settled it glides
+   slowly between spots — slow enough to tap easily, but still clearly
+   alive rather than parked in a corner. */
+let wanderTimer = null;
+function startWander() {
+  if (wanderTimer || REDUCED) return;
+  noBtn.classList.add('wandering');
+  const step = () => {
+    if (state.saidYes || state.answeredNo) { wanderTimer = null; return; }
+    if ($('#scene-question').classList.contains('active')) {
+      const t = randTarget(null);
+      noBtn.style.left = t.x + 'px';
+      noBtn.style.top = t.y + 'px';
+    }
+    wanderTimer = setTimeout(step, rand(2200, 3400));
+  };
+  wanderTimer = setTimeout(step, 1400);
+}
+
+function stopWander() {
+  clearTimeout(wanderTimer);
+  wanderTimer = null;
+  noBtn.classList.remove('wandering');
 }
 
 function dodge(from) {
@@ -508,6 +535,7 @@ function dodge(from) {
 function acceptNo() {
   if (state.saidYes || state.answeredNo) return;
   state.answeredNo = true;
+  stopWander();
   T.event('real_no', { atMs: T.sceneMs(), dodges: state.dodges });
   Sound.noTap();
   $('.q-wrap').innerHTML =
@@ -557,6 +585,7 @@ window.visualViewport?.addEventListener('resize', keepNoOnScreen);
 yesBtn.addEventListener('click', () => {
   if (state.saidYes || state.answeredNo) return;
   state.saidYes = true;
+  stopWander();
   T.event('yes', {
     hesitationMs: Math.max(0, T.sceneMs() - BTNS_VISIBLE_AT),
     dodgesFirst: state.dodges

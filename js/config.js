@@ -7,6 +7,15 @@ const CONFIG = {
 
   HER_NAME: "Tehniya",
 
+  /* ---- analytics backend -------------------------------------
+     Lets the LIVE site record visits, so /admin works on the real
+     link and not just on your PC. The key below is Supabase's
+     PUBLISHABLE key — it is designed to sit in public code. The
+     tables themselves are locked down; nothing can be read without
+     the dashboard password. */
+  SUPABASE_URL: "https://pethisakcxoadzwepobi.supabase.co",
+  SUPABASE_KEY: "sb_publishable_cq-65XSR5znFpSE0qtR-hw_4TxXLzsp",
+
   /* The venue. Left deliberately open — when you've picked the place,
      replace CAFE_NAME with it and CAFE_AREA with the locality. */
   CAFE_NAME: "Yet to be decided",
@@ -42,7 +51,7 @@ const CONFIG = {
     "So…",
     "There's something I've been wanting to ask you."
   ],
-  QUESTION: "Will you go out with me?",
+  QUESTION: "Will you go on a coffee date with me?",
 
   /* The No button hops away a few times as a joke, then stops and
      works properly. She always gets a real choice — that matters
@@ -55,8 +64,9 @@ const CONFIG = {
     "alright — it'll hold still now. your call 💙"
   ],
 
-  /* Shown once the button has settled and is genuinely pressable. */
-  NO_SETTLED_HINT: "(both buttons work, promise)",
+  /* Shown once the button stops evading. It still drifts around the
+     screen, but from here a tap on it lands. */
+  NO_SETTLED_HINT: "(it'll keep floating, but you can catch it now — both buttons work)",
 
   /* What she sees if she chooses No. Warm, no guilt, no pleading. */
   REAL_NO_MESSAGE:

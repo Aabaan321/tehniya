@@ -38,8 +38,8 @@ reason you like her. When she finds the sixth, all six **glide across the sky an
 themselves into a heart**, and a line draws itself between them like a real star chart. It's
 labelled *"The Tehniya Constellation — discovered tonight."*
 
-Then the question. **Yes** glows. **No** hops away three times as a joke — then stops, settles,
-and becomes a completely normal button she can press for real.
+Then the question. **Yes** glows. **No** hops away three times as a joke — then stops evading
+and just drifts gently around the screen, fully pressable, so she can genuinely say no.
 
 If she says yes: confetti, hearts, a chime, then a picker to choose the day and time, then a
 ticket that stamps itself **CONFIRMED** with her constellation printed faintly behind it.
@@ -208,7 +208,7 @@ gaps are the point. It should feel like someone working up to it.
 >
 > There's something I've been wanting to ask you.
 >
-> # Will you go out with me?
+> # Will you go on a coffee date with me?
 
 At 3.5 seconds, two buttons fade in:
 
@@ -217,9 +217,10 @@ At 3.5 seconds, two buttons fade in:
 
 ### The No button — the joke, then the real choice
 
-**It hops away exactly three times, then stops and becomes an ordinary working button.**
+**It hops away three times, then stops evading — but it never stops moving and it never hides.**
 
-The tease is still there, but it has a hard stop. She always gets to give a real answer.
+After the third attempt it keeps drifting slowly around the screen, and from that point a tap
+on it lands. So it stays playful and alive, but she always gets to give a real answer.
 
 The three hops:
 
@@ -234,11 +235,16 @@ The three hops:
 > 2. *hang on, let me catch it…*
 > 3. *alright — it'll hold still now. your call 💙*
 
-**After the third hop it settles for good.** It stops running from the cursor, its border
-brightens so it looks pressable again, it returns to keyboard tab order, and a small grey line
-appears underneath:
+**After the third hop it stops running from her.** Its border brightens so it looks pressable
+again, it returns to keyboard tab order, and a small grey line appears underneath:
 
-> *(both buttons work, promise)*
+> *(it'll keep floating, but you can catch it now — both buttons work)*
+
+From then on it **glides gently between random spots every 2–3 seconds**, taking about two
+seconds per move. Slow enough to tap easily, but it never parks in a corner and never looks
+lost or broken. It stays inside the screen, never lands on the Yes button, and never fades or
+disappears — I watched it wander for five cycles and checked every position was in bounds and
+fully visible. Tapping it mid-glide works.
 
 ### If she chooses No
 
@@ -484,7 +490,7 @@ there's one more thing…                              (index.html)
 
 So, Tehniya…                                         (index.html)
 There's something I've been wanting to ask you.
-Will you go out with me?
+Will you go on a coffee date with me?
 Yes ✨                                               (index.html)
 No                                                   (index.html)
   okay, that one's a bit shy 😅
@@ -545,7 +551,10 @@ tehniya_project/
 ├── og.jpg              The starry image shown when you paste the link.
 ├── vercel.json         Tells Vercel to send noindex headers.
 │
-├── START-ADMIN.bat     Double-click this to run the dashboard. Windows only.
+├── admin/index.html    The dashboard. Served at /admin on the live link
+│                       AND by the local server — one file, both backends.
+│
+├── START-ADMIN.bat     Double-click to run the LOCAL dashboard. Windows only.
 │
 └── server/             ← Runs on YOUR machine only. Never deployed.
     ├── server.js       Serves the site, records events into SQLite,

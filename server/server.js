@@ -399,10 +399,10 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  /* --- admin page ----------------------------------------- */
-  if (req.method === 'GET' && (url === '/admin' || url.startsWith('/admin?'))) {
-    fs.readFile(path.join(__dirname, 'admin.html'), (err, buf) => {
-      if (err) { res.writeHead(500).end('admin.html missing'); return; }
+  /* --- admin page (the same file Vercel serves at /admin) --- */
+  if (req.method === 'GET' && (url === '/admin' || url === '/admin/' || url.startsWith('/admin?'))) {
+    fs.readFile(path.join(ROOT, 'admin', 'index.html'), (err, buf) => {
+      if (err) { res.writeHead(500).end('admin/index.html missing'); return; }
       res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' });
       res.end(buf);
     });

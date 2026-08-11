@@ -366,14 +366,24 @@ canvas#fx  { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
     top  .3s cubic-bezier(.22,1.4,.36,1),
     transform .3s ease, border-color .4s ease, color .4s ease;
 }
-/* it has stopped running and is now an ordinary, working button */
+/* it has stopped evading and now works normally — but it keeps
+   drifting around the screen so it never looks parked or lost */
 #no-btn.settled {
   touch-action: auto;
   cursor: pointer;
-  border-color: rgba(255,255,255,.3);
+  border-color: rgba(255,255,255,.34);
   color: var(--ink);
+  background: rgba(255,255,255,.12);
 }
 #no-btn.settled:hover { border-color: var(--blush); color: #ffd9e0; }
+
+/* long, gentle glide — easy to tap mid-flight */
+#no-btn.wandering {
+  transition:
+    left 2.1s cubic-bezier(.37,0,.24,1),
+    top  2.1s cubic-bezier(.37,0,.24,1),
+    transform .3s ease, border-color .4s ease, color .4s ease, background .4s ease;
+}
 
 .no-hint {
   font-size: .8rem;

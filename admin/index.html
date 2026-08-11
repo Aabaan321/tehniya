@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>✦ Mission Control</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✦</text></svg>">
+<style>
+  :root{
+    --bg:#05081a; --bg2:#0b1026; --card:rgba(255,255,255,.05); --brd:rgba(255,255,255,.13);
+    --ink:#f5f1ff; --dim:#a49ec6; --gold:#ffd166; --gold2:#ffe9a8;
+    --blush:#ff8fa3; --lilac:#a78bfa; --mint:#7ce0dd; --ok:#6ee7a8;
+    --mono:"SF Mono",ui-monospace,Consolas,monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    font-family:"Nunito","Segoe UI",system-ui,sans-serif; color:var(--ink); min-height:100vh;
+    background:
+      radial-gradient(1100px 600px at 80% -10%,rgba(124,111,255,.15),transparent 60%),
+      radial-gradient(800px 500px at 5% 105%,rgba(64,201,198,.10),transparent 60%),
+      linear-gradient(180deg,var(--bg),var(--bg2) 60%,#0d1130);
+    padding:26px 18px 90px;
+  }
+  .wrap{max-width:1020px;margin:0 auto}
+  h1{font-size:1.5rem;letter-spacing:-.01em;margin-bottom:.15rem}
+  h1 span{color:var(--gold2)}
+  .sub{color:var(--dim);font-size:.86rem;margin-bottom:1.6rem}
+
+  #login{max-width:340px;margin:14vh auto;text-align:center}
+  #login h1{margin-bottom:1.2rem}
+  input[type=password]{
+    width:100%;padding:.85rem 1rem;border-radius:12px;border:1px solid var(--brd);
+    background:rgba(255,255,255,.06);color:var(--ink);font-size:1rem;font-family:inherit;text-align:center;
+  }
+  input[type=password]:focus{outline:none;border-color:var(--gold)}
+  button{
+    font-family:inherit;font-weight:800;cursor:pointer;border:none;border-radius:999px;
+    padding:.75rem 1.6rem;background:linear-gradient(135deg,var(--gold),var(--blush));
+    color:#241238;font-size:.95rem;transition:transform .15s ease,opacity .2s ease;
+  }
+  button:active{transform:scale(.96)}
+  button.ghost{background:transparent;border:1px solid var(--brd);color:var(--dim);font-weight:600}
+  button.ghost:hover{color:var(--ink);border-color:var(--blush)}
+  #login button{margin-top:.9rem;width:100%}
+  .err{color:var(--blush);font-size:.85rem;margin-top:.7rem;min-height:1.2em}
+
+  .hero{
+    border-radius:20px;border:1px solid var(--brd);padding:1.6rem 1.5rem;margin-bottom:1.3rem;
+    background:linear-gradient(150deg,rgba(255,209,102,.09),rgba(167,139,250,.07));
+  }
+  .hero .big{font-size:clamp(1.5rem,4.6vw,2.15rem);font-weight:800;line-height:1.25}
+  .hero .note{color:var(--dim);margin-top:.5rem;font-size:.94rem}
+  .hero.waiting{background:rgba(255,255,255,.04)}
+  .hero.waiting .big{color:var(--dim)}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.75rem;margin-bottom:1.4rem}
+  .stat{background:var(--card);border:1px solid var(--brd);border-radius:15px;padding:.9rem 1rem}
+  .stat .k{font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+  .stat .v{font-size:1.5rem;font-weight:800;margin-top:.25rem;line-height:1.15}
+  .stat .v.sm{font-size:1.05rem}
+  .stat .foot{font-size:.75rem;color:var(--dim);margin-top:.15rem}
+  .gold{color:var(--gold2)} .blush{color:var(--blush)} .mint{color:var(--mint)} .ok{color:var(--ok)}
+  .lilac{color:var(--lilac)}
+
+  h2{font-size:.72rem;letter-spacing:.22em;text-transform:uppercase;color:var(--dim);
+     margin:1.9rem 0 .8rem;padding-bottom:.5rem;border-bottom:1px solid var(--brd)}
+  .card{background:var(--card);border:1px solid var(--brd);border-radius:16px;padding:1.1rem 1.2rem;margin-bottom:.9rem}
+  .card.test{border-color:rgba(167,139,250,.4);background:rgba(167,139,250,.05)}
+  .visit-head{display:flex;flex-wrap:wrap;gap:.6rem;align-items:baseline;justify-content:space-between;margin-bottom:.9rem}
+  .visit-head strong{font-size:1.02rem}
+  .chip{font-size:.7rem;padding:.2rem .6rem;border-radius:999px;border:1px solid var(--brd);color:var(--dim)}
+  .chip.done{border-color:rgba(110,231,168,.5);color:var(--ok)}
+  .chip.drop{border-color:rgba(255,143,163,.5);color:var(--blush)}
+  .chip.mine{border-color:rgba(167,139,250,.6);color:var(--lilac)}
+  .mark{background:none;border:1px solid var(--brd);color:var(--dim);border-radius:999px;
+        padding:.2rem .7rem;font-size:.7rem;font-weight:600;cursor:pointer;font-family:inherit}
+  .mark:hover{border-color:var(--gold);color:var(--gold2)}
+
+  .dev{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:.5rem;
+       margin:.2rem 0 .9rem;padding:.75rem .85rem;border-radius:11px;
+       background:rgba(255,255,255,.035);border:1px solid var(--brd)}
+  .dev div{min-width:0}
+  .dev .dk{font-size:.62rem;letter-spacing:.15em;text-transform:uppercase;color:var(--dim)}
+  .dev .dv{font-size:.85rem;font-weight:700;margin-top:.1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .bar-row{display:grid;grid-template-columns:130px 1fr 62px;gap:.6rem;align-items:center;margin-bottom:.4rem;font-size:.85rem}
+  .bar-row .nm{color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bar{height:9px;border-radius:5px;background:rgba(255,255,255,.07);overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--lilac),var(--gold))}
+  .bar-row .ms{text-align:right;font-family:var(--mono);font-size:.78rem;color:var(--gold2)}
+
+  details{margin-top:.9rem}
+  summary{cursor:pointer;color:var(--dim);font-size:.82rem;padding:.35rem 0}
+  summary:hover{color:var(--ink)}
+  .tl{margin-top:.6rem;border-left:2px solid rgba(255,255,255,.1);padding-left:.9rem}
+  .tl div{display:grid;grid-template-columns:64px 1fr;gap:.7rem;font-size:.8rem;padding:.22rem 0;align-items:baseline}
+  .tl .t{font-family:var(--mono);color:var(--dim);font-size:.74rem}
+  .tl .e b{color:var(--gold2);font-weight:700}
+  .tl .e span{color:var(--dim)}
+
+  .empty{color:var(--dim);text-align:center;padding:2.4rem 1rem;font-size:.95rem}
+  .bar-legend{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.7rem}
+  .pill{font-size:.75rem;padding:.28rem .7rem;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--brd)}
+  .sec-note{color:var(--dim);font-size:.82rem;margin:-.4rem 0 .9rem}
+  .toolbar{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-top:2rem}
+  .toolbar .spacer{flex:1}
+  .live{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;color:var(--dim)}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);animation:pulse 2s infinite}
+  @keyframes pulse{50%{opacity:.25}}
+  .src{font-family:var(--mono);font-size:.68rem;color:var(--dim);letter-spacing:.06em}
+  @media (prefers-reduced-motion:reduce){.dot{animation:none}}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <h1>✦ Mission Control</h1>
+  <p class="sub">who goes there?</p>
+  <input id="pw" type="password" placeholder="password" autofocus>
+  <button id="go">Open</button>
+  <p class="err" id="err"></p>
+</div>
+
+<div class="wrap" id="app" hidden>
+  <h1>✦ Mission <span>Control</span></h1>
+  <p class="sub"><span id="stamp"></span> · <span class="src" id="src"></span></p>
+  <div id="body"></div>
+  <div class="toolbar">
+    <button class="ghost" id="refresh">↻ Refresh</button>
+    <span class="live"><span class="dot"></span> auto-refreshing every 20s</span>
+    <span class="spacer"></span>
+    <button class="ghost" id="clearTests">Clear my tests</button>
+    <button class="ghost" id="reset">Clear everything</button>
+  </div>
+</div>
+
+<script src="/js/config.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+let PW = '';
+
+/* ------------------------------------------------------------
+   Two backends: the local Node server when you're on your PC,
+   Supabase everywhere else (so this page works on the live link).
+   ------------------------------------------------------------ */
+const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+const SB_URL = (window.CONFIG && CONFIG.SUPABASE_URL) || '';
+const SB_KEY = (window.CONFIG && CONFIG.SUPABASE_KEY) || '';
+const USE_SB = !LOCAL && SB_URL && SB_KEY;
+
+async function rpc(fn, args){
+  if (!USE_SB){
+    const path = { wits_report:'/api/report', wits_set_kind:'/api/kind', wits_reset:'/api/reset' }[fn];
+    const r = await fetch(path, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(Object.assign({password:PW}, args||{}))
+    });
+    const data = await r.json().catch(()=>({}));
+    if (r.status !== 200 || !data.ok) throw new Error('unauthorized');
+    return data.report ? data.report.sessions : null;
+  }
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {
+    method:'POST',
+    headers:{'Content-Type':'application/json', apikey:SB_KEY, Authorization:`Bearer ${SB_KEY}`},
+    body: JSON.stringify(Object.assign({pass:PW}, args||{}))
+  });
+  if (!r.ok) throw new Error('unauthorized');
+  const data = await r.json().catch(()=>null);
+  return data && data.sessions ? data.sessions : null;
+}
+
+/* ---------- helpers ---------- */
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function dur(ms){
+  if (ms == null) return '—';
+  const s = Math.round(ms/1000);
+  if (s < 60) return s + 's';
+  return Math.floor(s/60) + 'm ' + String(s%60).padStart(2,'0') + 's';
+}
+function when(ts){
+  if (!ts) return '—';
+  return new Date(Number(ts)).toLocaleString(undefined,
+    {weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+}
+function ago(ts){
+  if (!ts) return '';
+  const s = Math.round((Date.now()-Number(ts))/1000);
+  if (s < 60) return 'just now';
+  if (s < 3600) return Math.floor(s/60) + ' min ago';
+  if (s < 86400) return Math.floor(s/3600) + ' hr ago';
+  return Math.floor(s/86400) + ' days ago';
+}
+
+const SCENE_ORDER = ['scene-arrival','scene-letter','scene-stars','scene-question',
+                     'scene-party','scene-plan','scene-ticket'];
+const SCENE_LABEL = {
+  'scene-arrival':'The envelope','scene-letter':'The letter','scene-stars':'The constellation',
+  'scene-question':'The question','scene-party':'The celebration','scene-plan':'Picking the day',
+  'scene-ticket':'The ticket'
+};
+const EV = {
+  open:'opened the page', envelope_open:'opened the envelope', letter_skip:'skipped ahead in the letter',
+  scene_enter:'reached', scene_exit:'left', star_found:'found a star', star_reread:'re-read a star',
+  constellation_complete:'completed the constellation', no_dodge:'tried to press No',
+  no_fled:'the No button gave up', yes:'said YES', real_no:'chose No',
+  date_pick:'picked a day', time_pick:'picked a time', booked:'confirmed the date',
+  replay:'replayed it', blur:'switched away', focus:'came back', end:'closed the tab'
+};
+
+/* Supabase returns snake_case, the local server camelCase. One shape. */
+function normalise(v){
+  const pick = (a,b) => v[a] !== undefined ? v[a] : v[b];
+  const sceneTime = (pick('scene_time','sceneTime') || [])
+    .map(x => ({scene:x.scene, label:SCENE_LABEL[x.scene] || x.scene, ms:Number(x.ms)||0}))
+    .sort((a,b) => SCENE_ORDER.indexOf(a.scene) - SCENE_ORDER.indexOf(b.scene));
+  const timeline = (v.timeline || []).map(e => ({
+    t:Number(e.t)||0, type:e.type, scene:e.scene, detail:e.detail || {}
+  }));
+  const sceneTotal = sceneTime.reduce((a,x)=>a+x.ms,0);
+  const furthest = pick('furthest','furthest') || 'scene-arrival';
+  return {
+    id: v.id,
+    kind: v.kind || 'live',
+    startedAt: Number(pick('started_at','startedAt')) || 0,
+    lastSeenAt: Number(pick('last_seen_at','lastSeenAt')) || 0,
+    activeMs: Math.max(Number(pick('active_ms','activeMs'))||0, sceneTotal),
+    device: (pick('is_mobile','isMobile') || v.device === 'phone') ? 'phone' : 'computer',
+    browser: v.browser || '', os: v.os || '',
+    screen: v.screen || '', hwScreen: pick('hw_screen','hwScreen') || '',
+    touch: Number(v.touch)||0, lang: v.lang || '', timezone: v.timezone || '', host: v.host || '',
+    furthest, furthestLabel: SCENE_LABEL[furthest] || furthest,
+    reachedEnd: !!v.completed || !!v.reachedEnd,
+    starsFound: Number(pick('stars_found','starsFound'))||0,
+    noDodges: Number(pick('no_dodges','noDodges'))||0,
+    answered: v.answered || null,
+    hesitationMs: pick('hesitation_ms','hesitationMs'),
+    chosenDate: pick('chosen_date','chosenDate') || null,
+    chosenTime: pick('chosen_time','chosenTime') || null,
+    starOrder: timeline.filter(e=>e.type==='star_found').map(e=>e.detail && e.detail.index).filter(x=>x!=null),
+    rereads: timeline.filter(e=>e.type==='star_reread').length,
+    skippedLetter: timeline.some(e=>e.type==='letter_skip'),
+    sceneTime, timeline
+  };
+}
+
+function summarise(sessions){
+  const live = sessions.filter(s=>s.kind!=='test');
+  const tests = sessions.filter(s=>s.kind==='test');
+  const answeredYes = live.find(s=>s.answered==='yes');
+  const answeredNo  = live.find(s=>s.answered==='no');
+  const booked = live.find(s=>s.reachedEnd);
+  return {
+    live, tests,
+    summary:{
+      opened: live.length>0, visits: live.length, testCount: tests.length,
+      firstOpenedAt: live.length ? Math.min(...live.map(s=>s.startedAt)) : null,
+      lastSeenAt: live.length ? Math.max(...live.map(s=>s.lastSeenAt)) : null,
+      totalActiveMs: live.reduce((a,s)=>a+s.activeMs,0),
+      saidYes: !!answeredYes, saidNo: !!answeredNo,
+      hesitationMs: answeredYes ? answeredYes.hesitationMs : null,
+      noDodges: live.length ? Math.max(...live.map(s=>s.noDodges)) : 0,
+      starsFound: live.length ? Math.max(...live.map(s=>s.starsFound)) : 0,
+      reachedEnd: !!booked,
+      chosenDate: (booked||answeredYes||{}).chosenDate || null,
+      chosenTime: (booked||answeredYes||{}).chosenTime || null,
+      furthest: live.length
+        ? live.map(s=>s.furthest).sort((a,b)=>SCENE_ORDER.indexOf(b)-SCENE_ORDER.indexOf(a))[0] : null
+    }
+  };
+}
+
+/* ---------- auth ---------- */
+$('#go').onclick = login;
+$('#pw').onkeydown = e => { if (e.key === 'Enter') login(); };
+
+async function login(){
+  PW = $('#pw').value;
+  $('#err').textContent = 'checking…';
+  try {
+    const sessions = await rpc('wits_report');
+    $('#login').hidden = true;
+    $('#app').hidden = false;
+    $('#src').textContent = USE_SB ? 'live · supabase' : 'local · sqlite';
+    render(sessions || []);
+    setInterval(refresh, 20000);
+  } catch (e) {
+    $('#err').textContent = 'nope, try again';
+  }
+}
+
+async function refresh(){
+  try { render((await rpc('wits_report')) || []); } catch(e){}
+}
+$('#refresh').onclick = refresh;
+
+$('#clearTests').onclick = async () => {
+  if (!confirm('Delete only your own test runs?\n\nReal visits are kept.')) return;
+  await rpc('wits_reset', USE_SB ? {scope:'tests'} : {scope:'tests'});
+  refresh();
+};
+$('#reset').onclick = async () => {
+  if (!confirm('Delete EVERY recorded visit, including real ones?\n\nThis cannot be undone.')) return;
+  await rpc('wits_reset', {scope:'all'});
+  refresh();
+};
+async function setKind(id, kind){
+  await rpc('wits_set_kind', USE_SB ? {sid:id, new_kind:kind} : {id, kind});
+  refresh();
+}
+
+/* ---------- render ---------- */
+function render(raw){
+  $('#stamp').textContent = 'updated ' + new Date().toLocaleTimeString();
+  const sessions = raw.map(normalise).sort((a,b)=>b.startedAt-a.startedAt);
+  const {live, tests, summary:s} = summarise(sessions);
+  let html = '';
+
+  if (!s.opened){
+    html += `<div class="hero waiting">
+      <div class="big">No real visit yet.</div>
+      <div class="note">${s.testCount
+        ? s.testCount+' test run'+(s.testCount===1?'':'s')+' recorded below — those are yours, and they stay out of the numbers.'
+        : 'Nothing has come in yet. The moment she opens the link, this turns gold.'}</div></div>`;
+  } else {
+    const answer = s.saidYes ? 'She said <span class="gold">YES</span> 🎉'
+      : s.saidNo ? 'She answered <span class="blush">no</span>.'
+      : s.reachedEnd ? 'She finished it'
+      : 'She is somewhere in the middle…';
+    html += `<div class="hero">
+      <div class="big">${answer}</div>
+      <div class="note">${s.visits} real visit${s.visits===1?'':'s'} ·
+        first opened ${esc(when(s.firstOpenedAt))} · last seen ${esc(ago(s.lastSeenAt))}</div>
+    </div>
+    <div class="grid">
+      ${stat('Time spent', dur(s.totalActiveMs), 'actively on the page', 'gold')}
+      ${stat('Got as far as', esc(SCENE_LABEL[s.furthest]||'—'), s.reachedEnd?'the whole way through':'did not finish', s.reachedEnd?'ok':'blush', true)}
+      ${stat('Stars found', s.starsFound+' / 6', s.starsFound===6?'found them all':'still hidden: '+(6-s.starsFound), 'mint')}
+      ${stat('No button', s.noDodges===0?'never touched':s.noDodges+'×', s.noDodges===0?'she went straight for Yes':'times she tried it', 'blush', s.noDodges===0)}
+      ${stat('Paused before Yes', s.saidYes?dur(s.hesitationMs):'—', s.saidYes?'from buttons appearing':'not answered yet', 'lilac')}
+      ${stat('The date', s.chosenDate?esc(s.chosenDate):'—', s.chosenTime?esc(s.chosenTime):'nothing booked yet', 'gold', true)}
+    </div>`;
+  }
+
+  html += `<h2>Real visits</h2>`;
+  html += live.length
+    ? live.map((v,i)=>visitCard(v, live.length-i, false)).join('')
+    : `<div class="empty">Nothing yet. Anything opened on <b>localhost</b>, or with
+        <b>?test=1</b> on the end of the URL, is filed as a test instead.</div>`;
+
+  html += `<h2>Your test runs — last ${Math.min(tests.length,3)} of ${tests.length}</h2>`;
+  html += `<p class="sec-note">Kept separate — none of these count toward the numbers above.
+    If one was actually her, hit <b>“this was her”</b> and it moves up.</p>`;
+  html += tests.length
+    ? tests.slice(0,3).map((v,i)=>visitCard(v, Math.min(tests.length,3)-i, true)).join('')
+    : `<div class="empty">No test runs recorded.</div>`;
+
+  $('#body').innerHTML = html;
+  document.querySelectorAll('[data-kind]').forEach(b => {
+    b.onclick = () => setKind(b.dataset.id, b.dataset.kind);
+  });
+}
+
+function stat(k,v,foot,cls,small){
+  return `<div class="stat"><div class="k">${k}</div>
+    <div class="v ${cls||''} ${small?'sm':''}">${v}</div>
+    <div class="foot">${foot||''}</div></div>`;
+}
+
+function visitCard(v, n, isTest){
+  const maxMs = Math.max(1, ...v.sceneTime.map(x=>x.ms));
+  const bars = v.sceneTime.map(x=>`
+    <div class="bar-row"><div class="nm">${esc(x.label)}</div>
+      <div class="bar"><i style="width:${Math.max(2,x.ms/maxMs*100)}%"></i></div>
+      <div class="ms">${dur(x.ms)}</div></div>`).join('')
+    || '<div class="empty" style="padding:.6rem">no scene timing recorded</div>';
+
+  const order = v.starOrder.length
+    ? `<div class="bar-legend">${v.starOrder.map((idx,i)=>
+        `<span class="pill">${i+1}${['st','nd','rd'][i]||'th'} → #${idx}</span>`).join('')}</div>` : '';
+
+  const device = `<div class="dev">
+      <div><div class="dk">Device</div><div class="dv">${esc(v.os||'—')}</div></div>
+      <div><div class="dk">Browser</div><div class="dv">${esc(v.browser||'—')}</div></div>
+      <div><div class="dk">Window</div><div class="dv">${esc(v.screen||'—')}</div></div>
+      <div><div class="dk">Screen</div><div class="dv">${esc(v.hwScreen||'—')}</div></div>
+      <div><div class="dk">Touch</div><div class="dv">${v.touch?v.touch+' points':'no'}</div></div>
+      <div><div class="dk">Language</div><div class="dv">${esc(v.lang||'—')}</div></div>
+      <div><div class="dk">Timezone</div><div class="dv">${esc(v.timezone||'—')}</div></div>
+      <div><div class="dk">Opened via</div><div class="dv">${esc(v.host||'—')}</div></div>
+    </div>`;
+
+  const toggle = isTest
+    ? `<button class="mark" data-kind="live" data-id="${esc(v.id)}">this was her →</button>`
+    : `<button class="mark" data-kind="test" data-id="${esc(v.id)}">this was me →</button>`;
+
+  const tl = v.timeline.map(e=>{
+    const d = e.detail || {};
+    let extra = '';
+    if (e.type==='scene_enter') extra = esc(SCENE_LABEL[e.scene]||e.scene);
+    else if (e.type==='scene_exit') extra = esc(SCENE_LABEL[e.scene]||e.scene)+' after '+dur(d.ms);
+    else if (e.type==='star_found') extra = '#'+d.index+' ('+d.total+'/6)';
+    else if (e.type==='star_reread') extra = '#'+d.index;
+    else if (e.type==='no_dodge') extra = 'attempt '+d.n;
+    else if (e.type==='yes') extra = 'after '+dur(d.hesitationMs)+' of thinking';
+    else if (e.type==='date_pick') extra = esc(d.date);
+    else if (e.type==='time_pick') extra = esc(d.slot);
+    else if (e.type==='booked') extra = esc(d.date)+' · '+esc(d.slot);
+    else if (e.type==='letter_skip') extra = 'at '+dur(d.atMs);
+    else if (e.type==='end') extra = dur(d.activeMs)+' total';
+    return `<div><span class="t">${dur(e.t)}</span>
+      <span class="e"><b>${esc(EV[e.type]||e.type)}</b> <span>${extra}</span></span></div>`;
+  }).join('');
+
+  return `<div class="card ${isTest?'test':''}">
+    <div class="visit-head">
+      <strong>${isTest?'Test':'Visit'} ${n} — ${esc(when(v.startedAt))}</strong>
+      <span>
+        ${isTest?'<span class="chip mine">yours</span>':''}
+        <span class="chip">${esc(v.device)}</span>
+        <span class="chip">${dur(v.activeMs)}</span>
+        <span class="chip ${v.reachedEnd?'done':'drop'}">${v.reachedEnd?'finished ✓':'stopped at '+esc(v.furthestLabel)}</span>
+        ${v.answered==='no'?'<span class="chip drop">chose No</span>':''}
+        ${v.skippedLetter?'<span class="chip">skipped the letter</span>':''}
+        ${v.rereads?`<span class="chip">re-read ${v.rereads}×</span>`:''}
+        ${toggle}
+      </span>
+    </div>
+    ${device}${bars}${order}
+    <details><summary>Full timeline — ${v.timeline.length} events</summary><div class="tl">${tl}</div></details>
+  </div>`;
+}
+</script>
+</body>
+</html>

@@ -19,7 +19,9 @@ const Sound = (() => {
   let ambient = null, ambientGain = null, duckLevel = 1;
   let ready = false;
 
-  const MASTER = 0.55;          /* everything sits well under unity */
+  /* Deliberately quiet — the visuals are the point, the sound is
+     just atmosphere underneath them. */
+  const MASTER = 0.26;
 
   /* ---------- setup ---------- */
   function build() {
@@ -225,14 +227,14 @@ const Sound = (() => {
 
     /* fade in over 4s so it never announces itself */
     ambientGain.gain.setValueAtTime(0.0001, now());
-    ambientGain.gain.linearRampToValueAtTime(0.030, now(4));
+    ambientGain.gain.linearRampToValueAtTime(0.016, now(4));
   }
 
   function duck(level, seconds = 1.2) {
     duckLevel = level;
     if (!ambientGain) return;
     ambientGain.gain.cancelScheduledValues(now());
-    ambientGain.gain.linearRampToValueAtTime(0.030 * level, now(seconds));
+    ambientGain.gain.linearRampToValueAtTime(0.016 * level, now(seconds));
   }
 
   function stopAmbient(seconds = 1.5) {
