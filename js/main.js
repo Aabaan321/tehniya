@@ -23,6 +23,11 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 };
 
+/* analytics — a no-op shim if track.js isn't loaded, so the site
+   never depends on it */
+const T = (typeof Track !== 'undefined') ? Track
+  : { event() {}, scene() {}, sceneMs() { return 0; }, start() {} };
+
 const state = {
   opened: false,
   letterStarted: false,
@@ -276,9 +281,14 @@ if (!REDUCED) {
    ============================================================ */
 function goTo(id) {
   $$('.scene').forEach(s => s.classList.toggle('active', s.id === id));
+  T.scene(id);
   if (id === 'scene-letter') startLetter();
   if (id === 'scene-question') $('#scene-question').classList.add('play');
 }
+
+/* the Yes/No buttons fade in 3.5s into the question scene and finish
+   at ~4.3s — hesitation is measured from the moment she could act */
+const BTNS_VISIBLE_AT = 4300;
 
 /* ============================================================
    scene 1 — envelope
@@ -287,6 +297,7 @@ const envelope = $('#envelope');
 envelope.addEventListener('click', () => {
   if (state.opened) return;
   state.opened = true;
+  T.event('envelope_open', { waitedMs: T.sceneMs() });
   AudioFX.whoosh();
   envelope.classList.add('open');
   setTimeout(() => {
@@ -325,6 +336,7 @@ async function startLetter() {
 }
 $('#letter-card').addEventListener('click', e => {
   if (e.target.id === 'letter-continue') return;
+  if (!state.skipType) T.event('letter_skip', { atMs: T.sceneMs() });
   state.skipType = true;
 });
 $('#letter-continue').addEventListener('click', () => goTo('scene-stars'));
@@ -371,11 +383,13 @@ function showToast(text) {
 
 function foundStar(i, btn) {
   if (btn.classList.contains('found')) {
+    T.event('star_reread', { index: i + 1 });
     showToast(CONFIG.REASONS[i]);
     return;
   }
   btn.classList.add('found');
   state.found++;
+  T.event('star_found', { index: i + 1, total: state.found, atMs: T.sceneMs() });
   AudioFX.pop(state.found);
   const r = btn.getBoundingClientRect();
   sparkleBurst(r.left + r.width / 2, r.top + r.height / 2, 14);
@@ -385,6 +399,7 @@ function foundStar(i, btn) {
 }
 
 async function completeConstellation() {
+  T.event('constellation_complete', { ms: T.sceneMs() });
   await wait(900);
   starBtns.forEach((b, i) => {
     b.style.transitionDelay = (i * 90) + 'ms';
@@ -472,11 +487,13 @@ function dodge(from) {
   yesBtn.style.setProperty('--ys', Math.min(1.45, 1 + state.dodges * .06).toFixed(3));
   dodgeCap.textContent = CONFIG.DODGE_LINES[Math.min(state.dodges - 1, CONFIG.DODGE_LINES.length - 1)];
   AudioFX.tick(state.dodges);
+  T.event('no_dodge', { n: state.dodges, atMs: T.sceneMs() });
   if (state.dodges >= 7) flee();
 }
 
 function flee() {
   state.fled = true;
+  T.event('no_fled', { atMs: T.sceneMs() });
   AudioFX.squeak();
   dodgeCap.textContent = CONFIG.GIVE_UP_LINE;
   noBtn.classList.add('flee');
@@ -507,6 +524,7 @@ document.addEventListener('mousemove', e => {
 });
 
 $('#real-no').addEventListener('click', () => {
+  T.event('real_no');
   $('.q-wrap').innerHTML =
     `<p class="q-line q1" style="opacity:1;transform:none">${CONFIG.REAL_NO_MESSAGE}</p>`;
 });
@@ -514,6 +532,10 @@ $('#real-no').addEventListener('click', () => {
 yesBtn.addEventListener('click', () => {
   if (state.saidYes) return;
   state.saidYes = true;
+  T.event('yes', {
+    hesitationMs: Math.max(0, T.sceneMs() - BTNS_VISIBLE_AT),
+    dodgesFirst: state.dodges
+  });
   AudioFX.chime();
   spawnConfetti();
   goTo('scene-party');
@@ -547,6 +569,7 @@ function buildPlan() {
       state.date = d;
       dg.querySelectorAll('.sel').forEach(x => x.classList.remove('sel'));
       b.classList.add('sel');
+      T.event('date_pick', { date: fmtDate(d), daysOut: i });
       AudioFX.pop(2);
       updatePreview();
     });
@@ -561,6 +584,7 @@ function buildPlan() {
       state.slot = slot;
       tg.querySelectorAll('.sel').forEach(x => x.classList.remove('sel'));
       b.classList.add('sel');
+      T.event('time_pick', { slot });
       AudioFX.pop(4);
       updatePreview();
     });
@@ -607,6 +631,11 @@ $('#book-btn').addEventListener('click', () => {
   if (CONFIG.CAFE_AREA) $('#t-where').textContent = CONFIG.CAFE_AREA;
   else $('#t-where-row').style.display = 'none';
   buildTicketConst();
+  T.event('booked', {
+    date: fmtDate(state.date),
+    slot: state.slot,
+    decidedInMs: T.sceneMs()
+  });
   AudioFX.pop(5);
   goTo('scene-ticket');
   setTimeout(() => {
@@ -621,7 +650,10 @@ $('#book-btn').addEventListener('click', () => {
   }, 750);
 });
 
-$('#replay').addEventListener('click', () => location.reload());
+$('#replay').addEventListener('click', () => {
+  T.event('replay');
+  setTimeout(() => location.reload(), 120);
+});
 
 /* ============================================================
    boot
@@ -640,5 +672,8 @@ function boot() {
   resize();
   window.addEventListener('resize', resize);
   if (!REDUCED) requestAnimationFrame(tickLoop);
+
+  T.start();
+  T.scene('scene-arrival');
 }
 boot();
