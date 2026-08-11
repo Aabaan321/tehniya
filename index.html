@@ -1,0 +1,152 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>For Tehniya ✨</title>
+
+  <meta name="description" content="Something's waiting for you under the stars. Open me.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#070b1f">
+
+  <!-- link preview -->
+  <meta property="og:title" content="For Tehniya ✨">
+  <meta property="og:description" content="Something's waiting for you under the stars. Open me.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://for-tehniya.vercel.app/">
+  <meta property="og:image" content="https://for-tehniya.vercel.app/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="For Tehniya ✨">
+  <meta name="twitter:description" content="Something's waiting for you under the stars. Open me.">
+  <meta name="twitter:image" content="https://for-tehniya.vercel.app/og.jpg">
+
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💌</text></svg>">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,800;1,600;1,800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <canvas id="sky" aria-hidden="true"></canvas>
+
+  <div id="shell">
+
+    <!-- ✦ Scene 1 — The Arrival -->
+    <section id="scene-arrival" class="scene active">
+      <div class="env-wrap">
+        <button id="envelope" class="envelope" aria-label="Open the envelope">
+          <span class="env-back"></span>
+          <span class="env-letter">✦</span>
+          <span class="env-front"></span>
+          <span class="env-flap"></span>
+          <span class="env-seal">✦</span>
+        </button>
+        <h1 class="env-title">For <span class="her-name">Tehniya</span></h1>
+        <p class="env-sub">tap to open ✨</p>
+        <p class="env-hint">psst — it has tiny sounds. volume up 🎧</p>
+      </div>
+    </section>
+
+    <!-- ✦ Scene 2 — The Letter -->
+    <section id="scene-letter" class="scene">
+      <div class="glass letter-card" id="letter-card">
+        <p class="letter-salute"><span class="her-name">Tehniya</span>,</p>
+        <div id="letter-body"></div>
+        <button id="letter-continue" class="btn ghost hidden-btn">keep going ✨</button>
+      </div>
+    </section>
+
+    <!-- ✦ Scene 3 — The Constellation -->
+    <section id="scene-stars" class="scene">
+      <header class="stars-head">
+        <h2>six stars are holding something.</h2>
+        <p>find them ✨ &nbsp;<span id="star-count">0 / 6</span></p>
+      </header>
+      <div id="starfield">
+        <svg id="constellation-svg" aria-hidden="true"></svg>
+        <div id="const-label" class="const-label">
+          <strong>The <span class="her-name">Tehniya</span> Constellation</strong>
+          <span>discovered tonight</span>
+        </div>
+      </div>
+      <div id="reason-toast" class="toast" role="status"></div>
+      <button id="stars-continue" class="btn ghost hidden-btn">there's one more thing…</button>
+    </section>
+
+    <!-- ✦ Scene 4 — The Question -->
+    <section id="scene-question" class="scene">
+      <div class="q-wrap">
+        <p class="q-line q1">So, <span class="her-name">Tehniya</span>…</p>
+        <p class="q-line q2" id="q-line-2"></p>
+        <h2 class="q-big" id="q-big"></h2>
+        <div class="q-btns">
+          <button id="yes-btn" class="btn yes">Yes ✨</button>
+          <button id="no-btn" class="btn no" tabindex="-1"
+                  aria-label="No — this button refuses to be pressed">No</button>
+        </div>
+        <p id="dodge-cap" class="dodge-cap">&nbsp;</p>
+        <button id="real-no" class="real-no hidden-btn">need a real no? that's okay — tap here 💙</button>
+      </div>
+    </section>
+
+    <!-- ✦ Scene 5 — The Celebration -->
+    <section id="scene-party" class="scene">
+      <div class="party-wrap">
+        <h2 id="party-title"></h2>
+        <p class="party-sub" id="party-sub"></p>
+        <div class="float-hearts" aria-hidden="true">
+          <span>💖</span><span>✨</span><span>💫</span><span>💛</span><span>🫶</span><span>⭐</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ✦ Scene 6 — The Reservation -->
+    <section id="scene-plan" class="scene scrolly">
+      <div class="glass plan-card">
+        <p class="plan-eyebrow">table for two ✦ <span id="plan-cafe"></span></p>
+        <h2 class="plan-title">pick our moment ☕</h2>
+        <p class="plan-label">the day</p>
+        <div id="date-grid" class="chip-grid"></div>
+        <p class="plan-label">the time</p>
+        <div id="time-grid" class="chip-row"></div>
+        <div class="preview" id="preview">pick a day &amp; a time ✨</div>
+        <button id="book-btn" class="btn yes wide" disabled>Book it 💫</button>
+      </div>
+    </section>
+
+    <!-- ✦ Scene 7 — The Ticket -->
+    <section id="scene-ticket" class="scene scrolly">
+      <div class="ticket" id="ticket">
+        <div class="t-head"><span>admit two</span><span>✦ ✦</span></div>
+        <h2 class="t-cafe" id="t-cafe"></h2>
+        <div class="t-rows">
+          <div class="t-row"><span class="t-label">who</span>
+            <strong><span class="her-name">Tehniya</span> + one (very excited)</strong></div>
+          <div class="t-row"><span class="t-label">when</span><strong id="t-when">—</strong></div>
+          <div class="t-row" id="t-where-row"><span class="t-label">where</span><strong id="t-where">—</strong></div>
+        </div>
+        <svg id="t-const" viewBox="0 0 120 100" aria-hidden="true"></svg>
+        <div class="t-perf" aria-hidden="true"></div>
+        <div class="barcode" aria-hidden="true"></div>
+        <p class="t-serial">NO&nbsp;· 001 — the only one ever printed</p>
+        <div class="stamp" aria-hidden="true">confirmed ✦</div>
+      </div>
+      <p class="nudge" id="nudge-main"></p>
+      <p class="nudge-sub" id="nudge-sub"></p>
+      <button id="replay" class="btn ghost">↺ from the top</button>
+    </section>
+
+  </div>
+
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <button id="mute" aria-label="Toggle sound" title="sound">🔊</button>
+
+  <script src="js/config.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
