@@ -145,9 +145,13 @@ let PW = '';
    Supabase everywhere else (so this page works on the live link).
    ------------------------------------------------------------ */
 const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
-const SB_URL = (window.CONFIG && CONFIG.SUPABASE_URL) || '';
-const SB_KEY = (window.CONFIG && CONFIG.SUPABASE_KEY) || '';
-const USE_SB = !LOCAL && SB_URL && SB_KEY;
+/* config.js declares `const CONFIG`, and a top-level const is NOT a
+   property of window — only var is. Reading window.CONFIG here left the
+   URL and key empty, which silently sent the live dashboard down the
+   localhost path and failed every password. */
+const SB_URL = (typeof CONFIG !== 'undefined' && CONFIG.SUPABASE_URL) || '';
+const SB_KEY = (typeof CONFIG !== 'undefined' && CONFIG.SUPABASE_KEY) || '';
+const USE_SB = !LOCAL && !!SB_URL && !!SB_KEY;
 
 async function rpc(fn, args){
   if (!USE_SB){
