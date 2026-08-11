@@ -511,12 +511,19 @@ function dodge(from) {
   if (t0 - state.lastDodge < 90) return;
   state.lastDodge = t0;
 
-  /* first move: detach it from the flex row and pin it to the viewport */
+  /* First move: pin it to the viewport.
+
+     It must be REPARENTED to <body> first. Its row (.q-btns) animates
+     in with a transform, and a transformed ancestor becomes the
+     containing block for position:fixed children — so left/top would
+     be measured from that row instead of the screen, and the button
+     would land hundreds of pixels off the bottom. */
   if (!noBtn.classList.contains('fleeting')) {
     const r = noBtn.getBoundingClientRect();
+    document.body.appendChild(noBtn);
+    noBtn.classList.add('fleeting');
     noBtn.style.left = r.left + 'px';
     noBtn.style.top = r.top + 'px';
-    noBtn.classList.add('fleeting');
   }
 
   state.dodges++;
@@ -538,6 +545,7 @@ function acceptNo() {
   stopWander();
   T.event('real_no', { atMs: T.sceneMs(), dodges: state.dodges });
   Sound.noTap();
+  noBtn.remove();                 /* it now lives on <body>, so clear it away */
   $('.q-wrap').innerHTML =
     `<p class="q-line q1" style="opacity:1;transform:none">${CONFIG.REAL_NO_MESSAGE}</p>`;
 }
@@ -586,6 +594,7 @@ yesBtn.addEventListener('click', () => {
   if (state.saidYes || state.answeredNo) return;
   state.saidYes = true;
   stopWander();
+  noBtn.remove();                 /* don't leave it floating over the party */
   T.event('yes', {
     hesitationMs: Math.max(0, T.sceneMs() - BTNS_VISIBLE_AT),
     dodgesFirst: state.dodges

@@ -433,7 +433,7 @@ behaviour. 🔊 top-right mutes everything, and her choice is remembered.
 
 ### Sparkles
 
-On a computer, a faint trail of stardust follows her cursor. On any device, tapping anywhere
+On a computer, a faint trail of tehniyalove follows her cursor. On any device, tapping anywhere
 produces a small burst. Purely decorative, costs almost nothing.
 
 ### If she has motion sensitivity

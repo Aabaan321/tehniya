@@ -6,7 +6,7 @@ A local dashboard that shows you what happened when someone went through the pag
 
 ## It works on the live link now
 
-`https://tehniya.vercel.app/admin` — password `stardust`.
+`https://tehniya.vercel.app/admin` — password `tehniyalove`.
 
 **Nothing to configure on Vercel.** No environment variables, no settings. Push and it works.
 
@@ -35,7 +35,7 @@ gets an HTTP 403. The password is never in the code.
 **Changing the password** — run this in the Supabase SQL editor:
 
 ```sql
-select wits_set_password('stardust', 'your-new-password');
+select wits_set_password('tehniyalove', 'your-new-password');
 ```
 
 **One honest limitation:** the write function is open, so someone who found the key could in
@@ -58,7 +58,7 @@ node --no-warnings server/server.js
 |---|---|
 | Site | <http://localhost:3000> |
 | Dashboard | <http://localhost:3000/admin> |
-| Password | `stardust` |
+| Password | `tehniyalove` |
 | Database | `server/analytics.db` |
 
 Needs Node 22.5+ (you have 24.13). **Zero dependencies** — it uses Node's built-in SQLite, so
@@ -71,7 +71,7 @@ there's no `npm install`.
 | 404 on the Vercel link | The new files haven't deployed yet | Redeploy — `admin/index.html` must be in the build |
 | "This site can't be reached" on localhost | The local server isn't running | Double-click `START-ADMIN.bat` and **leave the window open** |
 | Nothing happens opening `index.html` directly | `file://` has no server behind it | Use `localhost:3000` or the Vercel link |
-| "nope, try again" | Wrong password | It's `stardust` |
+| "nope, try again" | Wrong password | It's `tehniyalove` |
 
 The **local** server only runs while that black window is open. The **live** one is always on.
 
@@ -205,7 +205,7 @@ Tests are already excluded from the numbers, so this is optional tidying:
 **Dashboard → Clear my tests**, or:
 
 ```bash
-curl -X POST http://localhost:3000/api/reset -H "Content-Type: application/json" -d "{\"password\":\"stardust\",\"scope\":\"tests\"}"
+curl -X POST http://localhost:3000/api/reset -H "Content-Type: application/json" -d "{\"password\":\"tehniyalove\",\"scope\":\"tests\"}"
 ```
 
 ### The database is not in git

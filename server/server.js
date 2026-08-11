@@ -15,7 +15,7 @@ const { DatabaseSync } = require('node:sqlite');
 
 const ROOT = path.resolve(__dirname, '..');
 const PORT = Number(process.env.PORT) || 3000;
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'stardust';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'tehniyalove';
 const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'analytics.db');
 
 /* ------------------------------------------------------------
@@ -418,5 +418,5 @@ server.listen(PORT, () => {
   console.log(`    site   http://localhost:${PORT}`);
   console.log(`    admin  http://localhost:${PORT}/admin`);
   console.log(`    db     ${DB_PATH}`);
-  console.log(`    pass   ${ADMIN_PASSWORD}${ADMIN_PASSWORD === 'stardust' ? '  (default — set ADMIN_PASSWORD to change)' : ''}\n`);
+  console.log(`    pass   ${ADMIN_PASSWORD}\n`);
 });
