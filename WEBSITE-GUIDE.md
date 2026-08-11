@@ -38,8 +38,8 @@ reason you like her. When she finds the sixth, all six **glide across the sky an
 themselves into a heart**, and a line draws itself between them like a real star chart. It's
 labelled *"The Tehniya Constellation — discovered tonight."*
 
-Then the question. **Yes** glows. **No** hops away three times as a joke — then stops evading
-and just drifts gently around the screen, fully pressable, so she can genuinely say no.
+Then the question. **Yes** glows. **No** runs — getting faster with every attempt, uncatchable
+for 25 tries — then gives up, and from there she can genuinely press it if she wants to.
 
 If she says yes: confetti, hearts, a chime, then a picker to choose the day and time, then a
 ticket that stamps itself **CONFIRMED** with her constellation printed faintly behind it.
@@ -217,28 +217,35 @@ At 3.5 seconds, two buttons fade in:
 
 ### The No button — the joke, then the real choice
 
-**It hops away three times, then stops evading — but it never stops moving and it never hides.**
+**It runs for 25 attempts, getting faster every time, and cannot be pressed until then.**
 
-After the third attempt it keeps drifting slowly around the screen, and from that point a tap
-on it lands. So it stays playful and alive, but she always gets to give a real answer.
+Mis-taps don't count against her — every attempt, deliberate or accidental, just makes it
+quicker. After the 25th it gives up, stops evading, and becomes a normal working button, so she
+still gets a genuine answer at the end.
 
-The three hops:
+While it's running:
 
 - It tests 40 random positions across the screen and takes the one furthest from her finger,
   rejecting anything within 64px of Yes or past a screen edge.
-- On a computer it shies away when the cursor comes within 100px; on a phone it listens for
-  the touch beginning and moves before the tap lands.
+- **It speeds up on every attempt** — a 0.25s glide on the first try, down to a 0.08s snap by
+  the twenty-fourth.
+- On a computer, the circle it bolts from also **widens** as she chases: 100px at the start,
+  170px by the end. It gets harder to corner, not just faster.
+- On a phone it listens for the touch beginning and moves before the tap can land.
 - A soft neutral click plays. Not mocking, not sad.
-- The caption changes each time:
+- Captions cycle through a dozen lines — *"it's faster than it looks."*, *"that button does
+  cardio, apparently."*, *"genuinely impressive persistence 👏"* — and for the **last 8
+  attempts it switches to a countdown**: *"it gives up in 5 more tries 😄"*. That's deliberate:
+  without it, 25 failed taps reads as a broken button rather than a game with an ending.
 
-> 1. *okay, that one's a bit shy 😅*
-> 2. *hang on, let me catch it…*
-> 3. *alright — it'll hold still now. your call 💙*
+On the 25th attempt:
 
-**After the third hop it stops running from her.** Its border brightens so it looks pressable
-again, it returns to keyboard tab order, and a small grey line appears underneath:
+> *okay okay — it's tired. it'll hold still now 😄 your call 💙*
 
-> *(it'll keep floating, but you can catch it now — both buttons work)*
+**Then it stops running from her.** Its border brightens so it looks pressable again, it
+returns to keyboard tab order, and a small grey line appears underneath:
+
+> *(it still floats, but you can catch it now — both buttons work)*
 
 From then on it **glides gently between random spots every 2–3 seconds**, taking about two
 seconds per move. Slow enough to tap easily, but it never parks in a corner and never looks
@@ -577,8 +584,9 @@ Open [`js/config.js`](js/config.js). Everything below is in that one file.
 | Change the question | `QUESTION` |
 | Change the time slots | `TIME_SLOTS` |
 | Offer more/fewer days | `DAYS_AHEAD` (currently 14) |
-| Make No hop more or fewer times | `DODGE_LIMIT` (currently 3). `0` means it never hops |
-| Rewrite the No-button captions | `DODGE_LINES` — the last one shows when it settles |
+| Change how long No runs for | `DODGE_LIMIT` (currently 25). `0` makes it pressable immediately |
+| Rewrite the chase captions | `DODGE_LINES` — they cycle; the last 8 attempts show a countdown instead |
+| Change the give-up line | `NO_SETTLE_LINE` |
 | Change what she sees if she says no | `REAL_NO_MESSAGE` |
 | Change the final message | `NUDGE_MAIN` and `NUDGE_SUB` |
 

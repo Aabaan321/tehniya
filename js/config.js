@@ -53,20 +53,35 @@ const CONFIG = {
   ],
   QUESTION: "Will you go on a coffee date with me?",
 
-  /* The No button hops away a few times as a joke, then stops and
-     works properly. She always gets a real choice — that matters
-     more than the gag. DODGE_LIMIT is how many hops before it
-     settles; the captions play in order, one per hop. */
-  DODGE_LIMIT: 3,
+  /* The No button runs. Every attempt makes it faster and harder to
+     corner. After DODGE_LIMIT attempts it gives up, stops evading,
+     and becomes a normal working button — she still gets a real
+     choice at the end, it just takes some chasing to get there. */
+  DODGE_LIMIT: 25,
+
+  /* Captions cycle while she's chasing it. The last 8 attempts show a
+     countdown instead, so it reads as a game with an ending rather
+     than a broken button. */
   DODGE_LINES: [
     "okay, that one's a bit shy 😅",
     "hang on, let me catch it…",
-    "alright — it'll hold still now. your call 💙"
+    "it's faster than it looks.",
+    "nope 😄",
+    "oh, it's committed to this.",
+    "you're getting closer. maybe.",
+    "that button does cardio, apparently.",
+    "still going? okay, respect.",
+    "it's starting to enjoy this.",
+    "almost had it that time.",
+    "genuinely impressive persistence 👏",
+    "it will get tired eventually. promise."
   ],
 
-  /* Shown once the button stops evading. It still drifts around the
-     screen, but from here a tap on it lands. */
-  NO_SETTLED_HINT: "(it'll keep floating, but you can catch it now — both buttons work)",
+  /* Shown on the attempt where it finally gives up. */
+  NO_SETTLE_LINE: "okay okay — it's tired. it'll hold still now 😄 your call 💙",
+
+  /* Small grey line under the buttons once it's catchable. */
+  NO_SETTLED_HINT: "(it still floats, but you can catch it now — both buttons work)",
 
   /* What she sees if she chooses No. Warm, no guilt, no pleading. */
   REAL_NO_MESSAGE:

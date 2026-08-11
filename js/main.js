@@ -474,10 +474,21 @@ const noHasSettled = () => state.dodges >= DODGE_LIMIT;
 function settleNo() {
   noBtn.classList.add('settled');
   noBtn.removeAttribute('tabindex');        /* reachable by keyboard again */
-  dodgeCap.textContent = CONFIG.DODGE_LINES[CONFIG.DODGE_LINES.length - 1];
+  noBtn.style.transitionDuration = '';      /* back to the calm glide */
+  dodgeCap.textContent = CONFIG.NO_SETTLE_LINE || '';
   $('#no-hint').textContent = CONFIG.NO_SETTLED_HINT || '';
   $('#no-hint').classList.add('show');
   startWander();
+}
+
+/* What she reads under the buttons on attempt n. The last stretch is a
+   countdown so it's obviously a game with an ending, not a dead button. */
+function dodgeCaption(n) {
+  const left = DODGE_LIMIT - n;
+  if (left <= 0) return CONFIG.NO_SETTLE_LINE || '';
+  if (left <= 8) return `it gives up in ${left} more ${left === 1 ? 'try' : 'tries'} 😄`;
+  const lines = CONFIG.DODGE_LINES;
+  return lines[(n - 1) % lines.length];
 }
 
 /* It never stops moving and it never hides. Once settled it glides
@@ -494,9 +505,9 @@ function startWander() {
       noBtn.style.left = t.x + 'px';
       noBtn.style.top = t.y + 'px';
     }
-    wanderTimer = setTimeout(step, rand(2200, 3400));
+    wanderTimer = setTimeout(step, rand(950, 1500));
   };
-  wanderTimer = setTimeout(step, 1400);
+  wanderTimer = setTimeout(step, 700);
 }
 
 function stopWander() {
@@ -508,7 +519,7 @@ function stopWander() {
 function dodge(from) {
   if (state.saidYes || noHasSettled()) return;
   const t0 = performance.now();
-  if (t0 - state.lastDodge < 90) return;
+  if (t0 - state.lastDodge < 45) return;    /* just enough to stop jitter */
   state.lastDodge = t0;
 
   /* First move: pin it to the viewport.
@@ -527,11 +538,17 @@ function dodge(from) {
   }
 
   state.dodges++;
+
+  /* Every attempt makes it quicker off the mark: a 0.26s glide on the
+     first try, down to a 0.07s snap by the twenty-fifth. */
+  const speed = Math.max(0.07, 0.26 - state.dodges * 0.0076);
+  noBtn.style.transitionDuration = speed.toFixed(3) + 's';
+
   const t = randTarget(from);
   noBtn.style.left = t.x + 'px';
   noBtn.style.top = t.y + 'px';
 
-  dodgeCap.textContent = CONFIG.DODGE_LINES[Math.min(state.dodges - 1, CONFIG.DODGE_LINES.length - 1)];
+  dodgeCap.textContent = dodgeCaption(state.dodges);
   Sound.noTap();
   T.event('no_dodge', { n: state.dodges, atMs: T.sceneMs() });
 
@@ -566,13 +583,16 @@ noBtn.addEventListener('click', e => {
   acceptNo();
 });
 
-/* desktop: it shies away from the cursor, but only until it settles */
+/* Desktop: it shies away from the cursor, and the circle it bolts from
+   widens the longer she chases — so it gets harder to corner too, not
+   just faster. Stops entirely once it gives up. */
 document.addEventListener('mousemove', e => {
   if (!$('#scene-question').classList.contains('active')) return;
   if (state.saidYes || noHasSettled() || !matchMedia('(pointer:fine)').matches) return;
   const r = noBtn.getBoundingClientRect();
   if (!r.width) return;
-  if (dist(e.clientX, e.clientY, r.left + r.width / 2, r.top + r.height / 2) < 100) {
+  const radius = 100 + Math.min(70, state.dodges * 3);
+  if (dist(e.clientX, e.clientY, r.left + r.width / 2, r.top + r.height / 2) < radius) {
     dodge({ x: e.clientX, y: e.clientY });
   }
 });
