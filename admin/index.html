@@ -103,6 +103,13 @@
   .bar-legend{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.7rem}
   .pill{font-size:.75rem;padding:.28rem .7rem;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--brd)}
   .sec-note{color:var(--dim);font-size:.82rem;margin:-.4rem 0 .9rem}
+
+  /* her choices */
+  .choice{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1.1rem}
+  .choice .ck{font-size:.65rem;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+  .choice .cv{font-size:1.18rem;font-weight:800;margin-top:.22rem;line-height:1.25;word-break:break-word}
+  .choice .cv.muted{color:var(--dim);font-weight:600;font-size:1rem}
+  .choice .cnote{font-size:.74rem;color:var(--dim);margin-top:.25rem;line-height:1.4}
   .toolbar{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-top:2rem}
   .toolbar .spacer{flex:1}
   .live{display:inline-flex;align-items:center;gap:.4rem;font-size:.78rem;color:var(--dim)}
@@ -209,7 +216,8 @@ const EV = {
   constellation_complete:'completed the constellation', no_dodge:'tried to press No',
   no_fled:'the No button gave up', yes:'said YES', real_no:'chose No',
   date_pick:'picked a day', time_pick:'picked a time', booked:'confirmed the date',
-  replay:'replayed it', blur:'switched away', focus:'came back', end:'closed the tab'
+  replay:'replayed it', blur:'switched away', focus:'came back', end:'closed the tab',
+  place_suggest:'suggested a place'
 };
 
 /* Supabase returns snake_case, the local server camelCase. One shape. */
@@ -241,6 +249,10 @@ function normalise(v){
     hesitationMs: pick('hesitation_ms','hesitationMs'),
     chosenDate: pick('chosen_date','chosenDate') || null,
     chosenTime: pick('chosen_time','chosenTime') || null,
+    suggestedPlace: pick('suggested_place','suggestedPlace') || null,
+    /* everything she tried, in order — a change of mind is worth seeing */
+    datesTried: timeline.filter(e=>e.type==='date_pick').map(e=>e.detail && e.detail.date).filter(Boolean),
+    timesTried: timeline.filter(e=>e.type==='time_pick').map(e=>e.detail && e.detail.slot).filter(Boolean),
     starOrder: timeline.filter(e=>e.type==='star_found').map(e=>e.detail && e.detail.index).filter(x=>x!=null),
     rereads: timeline.filter(e=>e.type==='star_reread').length,
     skippedLetter: timeline.some(e=>e.type==='letter_skip'),
@@ -268,6 +280,8 @@ function summarise(sessions){
       reachedEnd: !!booked,
       chosenDate: (booked||answeredYes||{}).chosenDate || null,
       chosenTime: (booked||answeredYes||{}).chosenTime || null,
+      place: (live.find(s=>s.suggestedPlace)||{}).suggestedPlace || null,
+      choiceSource: booked || answeredYes || null,
       furthest: live.length
         ? live.map(s=>s.furthest).sort((a,b)=>SCENE_ORDER.indexOf(b)-SCENE_ORDER.indexOf(a))[0] : null
     }
@@ -346,6 +360,33 @@ function render(raw){
     </div>`;
   }
 
+  /* ---- what she actually chose ---- */
+  if (s.opened){
+    const src = s.choiceSource;
+    const changedDate = src && src.datesTried.length > 1;
+    const changedTime = src && src.timesTried.length > 1;
+    html += `<h2>Her choices</h2>
+      <div class="card">
+        <div class="choice">
+          <div><div class="ck">The day</div>
+            <div class="cv ${s.chosenDate?'gold':'muted'}">${s.chosenDate?esc(s.chosenDate):'not chosen'}</div>
+            ${changedDate?`<div class="cnote">changed her mind — tried ${src.datesTried.map(esc).join(' → ')}</div>`:''}
+          </div>
+          <div><div class="ck">The time</div>
+            <div class="cv ${s.chosenTime?'gold':'muted'}">${s.chosenTime?esc(s.chosenTime):'not chosen'}</div>
+            ${changedTime?`<div class="cnote">changed her mind — tried ${src.timesTried.map(esc).join(' → ')}</div>`:''}
+          </div>
+          <div><div class="ck">The place</div>
+            <div class="cv ${s.place?'mint':'muted'}">${s.place?esc(s.place):'no suggestion'}</div>
+            <div class="cnote">${s.place?'her suggestion':'she left it up to you'}</div>
+          </div>
+          <div><div class="ck">Confirmed</div>
+            <div class="cv ${s.reachedEnd?'ok':'muted'}">${s.reachedEnd?'yes — ticket stamped':'not booked'}</div>
+          </div>
+        </div>
+      </div>`;
+  }
+
   html += `<h2>Real visits</h2>`;
   html += live.length
     ? live.map((v,i)=>visitCard(v, live.length-i, false)).join('')
@@ -411,6 +452,7 @@ function visitCard(v, n, isTest){
     else if (e.type==='time_pick') extra = esc(d.slot);
     else if (e.type==='booked') extra = esc(d.date)+' · '+esc(d.slot);
     else if (e.type==='letter_skip') extra = 'at '+dur(d.atMs);
+    else if (e.type==='place_suggest') extra = d.place ? '“'+esc(d.place)+'”' : '(left it blank)';
     else if (e.type==='end') extra = dur(d.activeMs)+' total';
     return `<div><span class="t">${dur(e.t)}</span>
       <span class="e"><b>${esc(EV[e.type]||e.type)}</b> <span>${extra}</span></span></div>`;
@@ -425,6 +467,7 @@ function visitCard(v, n, isTest){
         <span class="chip">${dur(v.activeMs)}</span>
         <span class="chip ${v.reachedEnd?'done':'drop'}">${v.reachedEnd?'finished ✓':'stopped at '+esc(v.furthestLabel)}</span>
         ${v.answered==='no'?'<span class="chip drop">chose No</span>':''}
+        ${v.suggestedPlace?`<span class="chip done">suggested “${esc(v.suggestedPlace)}”</span>`:''}
         ${v.skippedLetter?'<span class="chip">skipped the letter</span>':''}
         ${v.rereads?`<span class="chip">re-read ${v.rereads}×</span>`:''}
         ${toggle}

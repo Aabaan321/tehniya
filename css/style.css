@@ -613,6 +613,52 @@ canvas#fx  { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
 .nudge-sub { color: var(--ink-dim); font-size: .9rem; margin-top: .2rem; }
 #replay { margin-top: 1.4rem; margin-bottom: 1rem; font-size: .85rem; padding: .6rem 1.4rem; }
 
+/* ---------- scene 7b — she picks the place ---------- */
+.suggest-card {
+  width: 100%; max-width: 480px;
+  margin-top: 1.8rem;
+  padding: 1.3rem 1.4rem 1.4rem;
+  text-align: left;
+}
+.suggest-card .plan-label { margin-top: 0; }
+.suggest-title {
+  font-family: var(--font-display); font-style: italic; font-weight: 600;
+  font-size: clamp(1.3rem, 5vw, 1.7rem);
+  margin: .15rem 0 .4rem;
+}
+.suggest-sub {
+  color: var(--ink-dim); font-size: .9rem; line-height: 1.5;
+  margin-bottom: 1rem;
+}
+.suggest-row { display: flex; gap: .6rem; align-items: stretch; }
+#place-input {
+  flex: 1; min-width: 0;
+  padding: .8rem 1rem;
+  border-radius: 14px;
+  border: 1.5px solid var(--glass-brd);
+  background: rgba(255,255,255,.06);
+  color: var(--ink);
+  font-family: var(--font-ui); font-size: 1rem;
+  -webkit-user-select: text; user-select: text;
+}
+#place-input::placeholder { color: rgba(185,179,214,.55); }
+#place-input:focus { outline: none; border-color: var(--gold); background: rgba(255,255,255,.09); }
+#place-send { padding: .8rem 1.3rem; font-size: .95rem; white-space: nowrap; }
+
+.place-done {
+  min-height: 1.3em; margin-top: .8rem;
+  font-family: var(--font-display); font-style: italic;
+  color: var(--gold-soft); font-size: 1.02rem;
+  opacity: 0; transition: opacity .5s ease;
+}
+.place-done.show { opacity: 1; }
+.suggest-card.sent .suggest-row { display: none; }
+
+@media (max-width: 420px) {
+  .suggest-row { flex-direction: column; }
+  #place-send { width: 100%; }
+}
+
 /* ---------- mute ---------- */
 #mute {
   position: fixed;

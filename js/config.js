@@ -94,5 +94,14 @@ const CONFIG = {
 
   /* Final ticket nudge (there's no backend — this IS the RSVP). */
   NUDGE_MAIN: "screenshot this & send it to me 📸",
-  NUDGE_SUB: "that's how the reservation becomes real."
+  NUDGE_SUB: "that's how the reservation becomes real.",
+
+  /* Scene 7b — she picks the place. This is why CAFE_NAME is left
+     open: rather than deciding for her, she gets to say. */
+  PLACE_EYEBROW: "one last thing",
+  PLACE_TITLE: "anywhere you'd like to go?",
+  PLACE_SUB: "I haven't picked the place yet — if you've got somewhere in mind, tell me and we'll go there.",
+  PLACE_PLACEHOLDER: "a café, or honestly anywhere…",
+  PLACE_THANKS: "noted 💫 it's on the ticket now.",
+  PLACE_EMPTY: "surprise me, then 😌 I'll find somewhere good."
 };

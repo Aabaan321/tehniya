@@ -39,7 +39,8 @@ const state = {
   answeredNo: false,
   date: null,
   slot: null,
-  bothPicked: false
+  bothPicked: false,
+  placeSent: false
 };
 
 /* ============================================================
@@ -736,6 +737,34 @@ $('#book-btn').addEventListener('click', () => {
   }, 750);
 });
 
+/* ---------- scene 7b — she suggests the place ---------- */
+function sendPlace() {
+  if (state.placeSent) return;
+  const raw = $('#place-input').value.trim().slice(0, 120);
+  state.placeSent = true;
+
+  T.event('place_suggest', { place: raw });
+
+  if (raw) {
+    /* put it straight onto the ticket — she picked it, so show it */
+    $('#t-cafe').textContent = raw;
+    $('#t-where-row').style.display = '';
+    $('#t-where').textContent = 'her pick ✦';
+    $('#place-done').textContent = CONFIG.PLACE_THANKS;
+    Sound.bothPicked();
+  } else {
+    $('#place-done').textContent = CONFIG.PLACE_EMPTY;
+    Sound.timePick();
+  }
+  $('#place-done').classList.add('show');
+  $('#suggest-card').classList.add('sent');
+}
+
+$('#place-send').addEventListener('click', sendPlace);
+$('#place-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); sendPlace(); }
+});
+
 $('#replay').addEventListener('click', () => {
   T.event('replay');
   setTimeout(() => location.reload(), 120);
@@ -752,6 +781,10 @@ function boot() {
   $('#party-sub').textContent = CONFIG.CELEBRATE_SUB;
   $('#nudge-main').textContent = CONFIG.NUDGE_MAIN;
   $('#nudge-sub').textContent = CONFIG.NUDGE_SUB;
+  $('#place-eyebrow').textContent = CONFIG.PLACE_EYEBROW;
+  $('#place-title').textContent = CONFIG.PLACE_TITLE;
+  $('#place-sub').textContent = CONFIG.PLACE_SUB;
+  $('#place-input').placeholder = CONFIG.PLACE_PLACEHOLDER;
 
   initStars();
   buildPlan();

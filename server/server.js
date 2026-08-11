@@ -69,7 +69,8 @@ db.exec(`
 /* additive migrations — safe to run on an existing database */
 for (const col of [
   `browser TEXT`, `os TEXT`, `hw_screen TEXT`, `touch INTEGER DEFAULT 0`,
-  `lang TEXT`, `host TEXT`, `kind TEXT DEFAULT 'live'`, `pinned INTEGER DEFAULT 0`
+  `lang TEXT`, `host TEXT`, `kind TEXT DEFAULT 'live'`, `pinned INTEGER DEFAULT 0`,
+  `suggested_place TEXT`
 ]) {
   try { db.exec(`ALTER TABLE sessions ADD COLUMN ${col}`); } catch (e) { /* already there */ }
 }
@@ -93,6 +94,7 @@ const q = {
   setDate:     db.prepare(`UPDATE sessions SET chosen_date = ? WHERE id = ?`),
   setTime:     db.prepare(`UPDATE sessions SET chosen_time = ? WHERE id = ?`),
   setDone:     db.prepare(`UPDATE sessions SET completed = 1 WHERE id = ?`),
+  setPlace:    db.prepare(`UPDATE sessions SET suggested_place = ? WHERE id = ?`),
   bumpReplay:  db.prepare(`UPDATE sessions SET replays = replays + 1 WHERE id = ?`),
   allSessions: db.prepare(`SELECT * FROM sessions ORDER BY started_at DESC`),
   eventsFor:   db.prepare(`SELECT ts, t_offset, type, scene, detail FROM events
@@ -158,6 +160,8 @@ function ingest(payload) {
       case 'date_pick':   q.setDate.run(String(d.date || ''), sid); break;
       case 'time_pick':   q.setTime.run(String(d.slot || ''), sid); break;
       case 'booked':      q.setDone.run(sid); break;
+      case 'place_suggest':
+        q.setPlace.run(String(d.place || '').slice(0, 120) || null, sid); break;
       case 'replay':      q.bumpReplay.run(sid); break;
     }
   }
@@ -232,6 +236,7 @@ function buildReport() {
       hesitationMs: s.hesitation_ms,
       chosenDate: s.chosen_date,
       chosenTime: s.chosen_time,
+      suggestedPlace: s.suggested_place,
       replays: s.replays,
       sceneTime: scenes
         .map(r => ({ scene: r.scene, label: SCENE_LABEL[r.scene] || r.scene, ms: r.ms }))

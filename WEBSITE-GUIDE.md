@@ -389,6 +389,40 @@ The "where" row only appears if you fill in `CAFE_AREA`. Left blank, it hides it
 
 ---
 
+## 9b. Scene 7b — she picks the place
+
+Under the ticket, a card:
+
+> ONE LAST THING
+>
+> ## anywhere you'd like to go?
+>
+> I haven't picked the place yet — if you've got somewhere in mind, tell me and we'll go there.
+>
+> `[ a café, or honestly anywhere…        ]` **Send ✦**
+
+This is the point of leaving the venue open. Rather than deciding for her and hoping she likes
+it, she gets a say — which is also a much better first-date move than picking somewhere and
+presenting it as fixed.
+
+**If she types something**, three things happen at once:
+
+- The **ticket rewrites itself** — the venue becomes her suggestion, and the "where" line
+  changes to *her pick ✦*. She watches her own answer land on the ticket.
+- The input disappears and is replaced by *noted 💫 it's on the ticket now.*
+- It's recorded, so it shows in your dashboard even if she forgets to send the screenshot.
+
+**If she leaves it blank** and hits Send: *surprise me, then 😌 I'll find somewhere good.* The
+ticket is left alone. That's a real answer too, and it's recorded as one.
+
+She can only submit once — a second press does nothing.
+
+Whatever she types is inserted as **text, never as markup**, on both the ticket and the
+dashboard. I tested this with a script-injection payload: it renders as literal characters and
+nothing executes.
+
+---
+
 ## 10. Things that run the whole time
 
 ### The sky

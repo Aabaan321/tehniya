@@ -143,6 +143,20 @@ Under it: how many visits, when it was first opened, and how long ago she was la
 | **Paused before Yes** | Time between the buttons appearing and her tapping Yes |
 | **The date** | What she picked |
 
+### Her choices
+
+A dedicated block, right under the headline, with the four things you actually want to know:
+
+| | |
+|---|---|
+| **The day** | what she settled on |
+| **The time** | what she settled on |
+| **The place** | her suggestion, or *"she left it up to you"* |
+| **Confirmed** | whether the ticket got stamped |
+
+If she **changed her mind**, it says so and shows the sequence — *"changed her mind — tried
+Thursday, Aug 13 → Monday, Aug 17"*. Only the final pick counts, but the path is worth seeing.
+
 ### Per visit
 
 Each visit gets a card with:
@@ -175,7 +189,7 @@ It auto-refreshes every 15 seconds, so you can leave it open.
 `open` · `envelope_open` · `letter_skip` · `scene_enter` / `scene_exit` (with duration) ·
 `star_found` (which, and in what order) · `star_reread` · `constellation_complete` ·
 `no_dodge` · `no_fled` · `yes` (with hesitation) · `real_no` · `date_pick` · `time_pick` ·
-`booked` · `replay` · `blur` / `focus` · `end`
+`booked` · `place_suggest` (what she typed) · `replay` · `blur` / `focus` · `end`
 
 Plus, once per visit: operating system, browser, window size, screen size, touch points,
 language, timezone, and which address it was opened through.
