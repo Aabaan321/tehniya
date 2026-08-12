@@ -69,6 +69,13 @@ canvas#fx  { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
 .scene.active { opacity: 1; pointer-events: auto; transform: translateY(0); }
 .scene.scrolly { justify-content: flex-start; overflow-y: auto; padding-top: max(2.2rem, env(safe-area-inset-top, 0px) + 1.6rem); }
 
+/* Flex items shrink by default. In a scrolling scene that silently
+   crushes the ticket below its content height — and because .ticket
+   has overflow:hidden for its notches, the perforation, barcode and
+   serial get clipped away entirely. Let them keep their real height
+   and scroll instead. */
+.scene.scrolly > * { flex-shrink: 0; }
+
 /* ---------- shared bits ---------- */
 .glass {
   background: var(--glass);

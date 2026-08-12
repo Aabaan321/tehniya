@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>✦ E-Ticket</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎟️</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,800;1,600;1,800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  /* Standalone page. Shares nothing with the main site's CSS or JS
+     by design — it can't break anything and nothing can break it. */
+  :root{
+    --bg-deep:#05081a; --bg-mid:#0b1026;
+    --ink:#f5f1ff; --dim:#b9b3d6;
+    --gold:#ffd166; --gold-soft:#ffe9a8;
+    --blush:#ff8fa3; --lilac:#a78bfa; --mint:#7ce0dd;
+    --brd:rgba(255,255,255,.14);
+    --display:"Playfair Display",Georgia,serif;
+    --ui:"Nunito","Segoe UI",system-ui,sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    font-family:var(--ui);color:var(--ink);min-height:100vh;
+    background:
+      radial-gradient(1200px 700px at 75% -10%,rgba(124,111,255,.16),transparent 60%),
+      radial-gradient(900px 600px at 10% 110%,rgba(64,201,198,.12),transparent 60%),
+      radial-gradient(700px 500px at 90% 85%,rgba(255,143,163,.08),transparent 60%),
+      linear-gradient(180deg,var(--bg-deep),var(--bg-mid) 55%,#0d1130);
+    display:flex;flex-direction:column;align-items:center;
+    padding:30px 16px 70px;gap:22px;
+    -webkit-tap-highlight-color:transparent;
+  }
+  canvas#sky{position:fixed;inset:0;z-index:0;pointer-events:none}
+  .layer{position:relative;z-index:1;width:100%;display:flex;flex-direction:column;
+         align-items:center;gap:22px}
+
+  .eyebrow{
+    font-size:.68rem;letter-spacing:.3em;text-transform:uppercase;
+    color:var(--gold-soft);text-align:center;
+  }
+
+  /* ===================== the ticket ===================== */
+  .ticket{
+    position:relative;flex-shrink:0;
+    width:min(500px,94vw);
+    background:linear-gradient(165deg,rgba(30,36,84,.95),rgba(16,20,52,.97));
+    border:1px solid rgba(255,209,102,.42);
+    border-radius:22px;padding:1.6rem 1.7rem 1.4rem;
+    box-shadow:0 28px 80px rgba(0,0,0,.6),0 0 55px rgba(167,139,250,.16);
+    overflow:hidden;
+  }
+  .ticket::before,.ticket::after{
+    content:"";position:absolute;top:72%;
+    width:28px;height:28px;border-radius:50%;
+    background:var(--bg-mid);border:1px solid rgba(255,209,102,.42);
+  }
+  .ticket::before{left:-15px}
+  .ticket::after{right:-15px}
+
+  .t-head{
+    display:flex;justify-content:space-between;
+    font-size:.7rem;letter-spacing:.3em;text-transform:uppercase;color:var(--gold-soft);
+    border-bottom:1px solid rgba(255,255,255,.13);padding-bottom:.7rem;margin-bottom:1rem;
+  }
+  .t-place{
+    font-family:var(--display);font-style:italic;font-weight:800;
+    font-size:clamp(1.5rem,6vw,2.15rem);line-height:1.22;min-height:1.2em;
+    background:linear-gradient(120deg,#fff,var(--gold-soft),#fff);
+    background-size:220% 100%;
+    -webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent;color:transparent;
+    margin-bottom:.2rem;animation:shimmer 7s ease-in-out infinite;
+  }
+  .t-place.pending{
+    -webkit-text-fill-color:var(--dim);color:var(--dim);
+    font-size:clamp(1.15rem,4.4vw,1.5rem);animation:none;
+  }
+  @keyframes shimmer{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+
+  .t-rows{display:flex;flex-direction:column;gap:.58rem;margin:1rem 0 .6rem}
+  .t-row{display:flex;align-items:baseline;gap:.8rem}
+  .t-label{width:54px;flex:none;font-size:.66rem;letter-spacing:.24em;
+           text-transform:uppercase;color:var(--dim)}
+  .t-row strong{font-weight:600;font-size:1.02rem;line-height:1.4}
+  .t-row strong.empty{color:var(--dim);font-weight:400;font-style:italic}
+
+  #t-const{position:absolute;right:10px;top:62px;width:100px;opacity:.65;pointer-events:none}
+
+  .t-perf{border-top:2px dashed rgba(255,255,255,.24);margin:1rem -1.7rem .9rem}
+  .barcode{
+    height:38px;border-radius:3px;opacity:.75;
+    background:repeating-linear-gradient(90deg,
+      var(--gold-soft) 0 2px,transparent 2px 5px,
+      var(--gold-soft) 5px 6px,transparent 6px 11px,
+      var(--gold-soft) 11px 14px,transparent 14px 18px);
+  }
+  .t-foot{
+    display:flex;justify-content:space-between;flex-wrap:wrap;gap:.3rem;
+    margin-top:.5rem;font-size:.66rem;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--dim);
+  }
+  .stamp{
+    position:absolute;right:18px;bottom:146px;
+    padding:.42rem 1rem;border:3px double var(--blush);border-radius:12px;
+    color:var(--blush);font-weight:800;font-size:1.05rem;
+    letter-spacing:.3em;text-transform:uppercase;transform:rotate(-14deg);
+    text-shadow:0 0 14px rgba(255,143,163,.6);
+  }
+  .foil{position:absolute;inset:0;border-radius:22px;overflow:hidden;pointer-events:none}
+  .foil::after{
+    content:"";position:absolute;top:-25%;bottom:-25%;left:-70%;width:42%;
+    background:linear-gradient(100deg,transparent,rgba(255,233,168,.13),
+      rgba(255,255,255,.19),rgba(255,233,168,.13),transparent);
+    transform:skewX(-18deg);animation:foil 5.5s ease-in-out infinite;
+  }
+  @keyframes foil{0%,64%{left:-70%}88%,100%{left:140%}}
+
+  /* ===================== the form ===================== */
+  .card{
+    width:min(500px,94vw);flex-shrink:0;
+    background:rgba(255,255,255,.055);border:1px solid var(--brd);
+    border-radius:20px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    padding:1.3rem 1.3rem 1.4rem;display:flex;flex-direction:column;gap:.7rem;
+  }
+  .card h2{
+    font-family:var(--display);font-style:italic;font-weight:600;
+    font-size:1.3rem;margin-bottom:.1rem;
+  }
+  .card p.sub{color:var(--dim);font-size:.87rem;line-height:1.5;margin-bottom:.4rem}
+  .lbl{font-size:.66rem;letter-spacing:.2em;text-transform:uppercase;
+       color:var(--dim);margin-top:.5rem}
+
+  .places{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+  .place{
+    padding:1rem .8rem;border-radius:16px;cursor:pointer;
+    border:1.5px solid var(--brd);background:rgba(255,255,255,.05);
+    color:var(--ink);font-family:var(--ui);font-size:1rem;font-weight:800;
+    line-height:1.3;transition:border-color .25s,background .25s,transform .15s;
+    display:flex;flex-direction:column;gap:.2rem;align-items:center;
+  }
+  .place small{font-weight:400;font-size:.7rem;color:var(--dim);letter-spacing:.1em;
+               text-transform:uppercase}
+  .place:active{transform:scale(.96)}
+  .place.sel{
+    border-color:var(--gold);background:rgba(255,209,102,.14);
+    box-shadow:0 0 22px rgba(255,209,102,.24);
+  }
+  .place.sel small{color:var(--gold-soft)}
+
+  input[type=text],input[type=date],input[type=time]{
+    width:100%;padding:.75rem .9rem;border-radius:13px;
+    border:1.5px solid var(--brd);background:rgba(255,255,255,.06);
+    color:var(--ink);font-family:var(--ui);font-size:1rem;
+  }
+  input:focus{outline:none;border-color:var(--gold);background:rgba(255,255,255,.09)}
+  input::placeholder{color:rgba(185,179,214,.5)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+
+  .nudge{
+    text-align:center;font-family:var(--display);font-style:italic;
+    color:var(--gold-soft);font-size:1.02rem;line-height:1.5;
+    max-width:min(500px,94vw);
+  }
+  .nudge span{display:block;font-family:var(--ui);font-style:normal;
+              color:var(--dim);font-size:.85rem;margin-top:.3rem}
+  button.shot{
+    font-family:var(--ui);font-weight:800;cursor:pointer;border:none;border-radius:999px;
+    padding:.8rem 1.7rem;font-size:.95rem;
+    background:linear-gradient(135deg,var(--gold),var(--blush));color:#241238;
+    box-shadow:0 6px 24px rgba(255,160,130,.35);
+  }
+  button.shot:active{transform:scale(.96)}
+  #restore{
+    position:fixed;right:14px;bottom:14px;z-index:9;display:none;
+    padding:.5rem 1rem;font-size:.8rem;border-radius:999px;cursor:pointer;
+    background:transparent;border:1px solid var(--brd);color:var(--dim);
+    font-family:var(--ui);font-weight:600;
+  }
+  body.clean .card,body.clean .eyebrow,body.clean .nudge,body.clean button.shot{display:none}
+  body.clean{justify-content:center;padding:0}
+  body.clean #restore{display:block}
+
+  @media (max-width:400px){
+    .places{grid-template-columns:1fr}
+    .two{grid-template-columns:1fr}
+    .stamp{right:10px;bottom:140px;font-size:.8rem;letter-spacing:.2em;padding:.32rem .7rem}
+    #t-const{width:82px;top:60px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .t-place,.foil::after{animation:none}
+  }
+</style>
+</head>
+<body>
+
+<canvas id="sky" aria-hidden="true"></canvas>
+
+<div class="layer">
+  <p class="eyebrow">✦ e-ticket ✦</p>
+
+  <!-- ===================== ticket ===================== -->
+  <div class="ticket" id="ticket">
+    <div class="t-head"><span>admit two</span><span>✦ ✦</span></div>
+    <h1 class="t-place pending" id="t-place">place — not chosen yet</h1>
+
+    <div class="t-rows">
+      <div class="t-row"><span class="t-label">who</span>
+        <strong>Tehniya + Aabaan</strong></div>
+      <div class="t-row"><span class="t-label">date</span>
+        <strong id="t-date" class="empty">to be decided</strong></div>
+      <div class="t-row"><span class="t-label">time</span>
+        <strong id="t-time" class="empty">to be decided</strong></div>
+    </div>
+
+    <svg id="t-const" viewBox="0 0 120 100" aria-hidden="true"></svg>
+    <div class="t-perf" aria-hidden="true"></div>
+    <div class="barcode" aria-hidden="true"></div>
+    <div class="t-foot">
+      <span>NO&nbsp;· 001 — the only one ever printed</span>
+      <span>form filled 4:26 AM · 12 Aug</span>
+    </div>
+    <div class="stamp" aria-hidden="true">confirmed ✦</div>
+    <span class="foil" aria-hidden="true"></span>
+  </div>
+
+  <!-- ===================== form ===================== -->
+  <div class="card">
+    <h2>where should it be?</h2>
+    <p class="sub">I've got two in mind — pick whichever you like the sound of.</p>
+
+    <div class="places">
+      <button class="place" data-place="The Brown Table">
+        The Brown Table<small>option one</small>
+      </button>
+      <button class="place" data-place="The Dome Cafe">
+        The Dome Cafe<small>option two</small>
+      </button>
+    </div>
+
+    <p class="lbl">somewhere else?</p>
+    <input id="other" type="text" maxlength="80" autocomplete="off"
+           placeholder="if you'd rather go somewhere else, say here…">
+  </div>
+
+  <div class="card">
+    <h2>when suits you?</h2>
+    <p class="sub">Nothing's booked — pick whatever actually works for you.</p>
+    <div class="two">
+      <div>
+        <p class="lbl" style="margin-top:0">preferred day</p>
+        <input id="date" type="date">
+      </div>
+      <div>
+        <p class="lbl" style="margin-top:0">preferred time</p>
+        <input id="time" type="time">
+      </div>
+    </div>
+  </div>
+
+  <p class="nudge">screenshot this &amp; send it to me 📸
+    <span>that's how it becomes real.</span></p>
+  <button class="shot" id="clean">📸 Screenshot mode</button>
+</div>
+
+<button id="restore">↩ back</button>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+
+/* ---------- starfield ---------- */
+const sky=$('#sky'), ctx=sky.getContext('2d');
+let W=0,H=0,stars=[],shot=null,nextShot=0;
+const rand=(a,b)=>a+Math.random()*(b-a);
+const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function resize(){
+  const DPR=Math.min(2,devicePixelRatio||1);
+  W=innerWidth;H=innerHeight;
+  sky.width=W*DPR;sky.height=H*DPR;
+  sky.style.width=W+'px';sky.style.height=H+'px';
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  const n=Math.max(70,Math.min(230,Math.round(W*H/9000)));
+  stars=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,
+    r:rand(.4,1.5),a:rand(.25,.9),ph:rand(0,6.28),spd:rand(.0004,.0012)}));
+  if(REDUCED) draw(0,true);
+}
+function draw(now,still){
+  ctx.clearRect(0,0,W,H);
+  for(const s of stars){
+    const tw=still?.8:.55+.45*Math.sin(s.ph+now*s.spd);
+    ctx.globalAlpha=s.a*tw;ctx.fillStyle='#fff';
+    ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,6.283);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  if(still) return;
+  if(now>nextShot){
+    shot={x:rand(W*.1,W*.9),y:rand(0,H*.3),vx:rand(4,7),vy:rand(1.6,3.2),life:1};
+    nextShot=now+rand(5000,11000);
+  }
+  if(shot){
+    shot.x+=shot.vx;shot.y+=shot.vy;shot.life-=.022;
+    const g=ctx.createLinearGradient(shot.x,shot.y,shot.x-shot.vx*14,shot.y-shot.vy*14);
+    g.addColorStop(0,`rgba(255,255,255,${Math.max(0,.9*shot.life)})`);
+    g.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.strokeStyle=g;ctx.lineWidth=1.6;
+    ctx.beginPath();ctx.moveTo(shot.x,shot.y);
+    ctx.lineTo(shot.x-shot.vx*14,shot.y-shot.vy*14);ctx.stroke();
+    if(shot.life<=0) shot=null;
+  }
+  requestAnimationFrame(draw);
+}
+addEventListener('resize',resize);
+resize();
+if(!REDUCED) requestAnimationFrame(draw);
+
+/* ---------- heart constellation, same geometry as the site ---------- */
+(function(){
+  const NS='http://www.w3.org/2000/svg', svg=$('#t-const');
+  const HEART=[{x:50,y:34},{x:31,y:20},{x:18,y:46},{x:50,y:82},{x:82,y:46},{x:69,y:20}];
+  const pts=HEART.map(p=>({x:p.x*1.2,y:p.y}));
+  const path=document.createElementNS(NS,'path');
+  path.setAttribute('d','M'+pts.map(p=>`${p.x},${p.y}`).join(' L')+' Z');
+  path.setAttribute('fill','none');path.setAttribute('stroke','#ffe9a8');
+  path.setAttribute('stroke-width','.9');path.setAttribute('opacity','.75');
+  svg.appendChild(path);
+  for(const p of pts){
+    const c=document.createElementNS(NS,'circle');
+    c.setAttribute('cx',p.x);c.setAttribute('cy',p.y);c.setAttribute('r','2');
+    c.setAttribute('fill','#ffd166');svg.appendChild(c);
+  }
+})();
+
+/* ---------- live ticket ---------- */
+let picked = null;
+
+function fmtDate(v){
+  if(!v) return '';
+  const [y,m,d]=v.split('-').map(Number);
+  return new Date(y,m-1,d).toLocaleDateString(undefined,
+    {weekday:'long',month:'long',day:'numeric'});
+}
+function fmtTime(v){
+  if(!v) return '';
+  const [h,mi]=v.split(':').map(Number);
+  const ampm = h>=12 ? 'PM' : 'AM';
+  const h12 = h%12===0 ? 12 : h%12;
+  return `${h12}:${String(mi).padStart(2,'0')} ${ampm}`;
+}
+function setRow(el, value, fallback){
+  if(value){ el.textContent=value; el.classList.remove('empty'); }
+  else { el.textContent=fallback; el.classList.add('empty'); }
+}
+function render(){
+  const other=$('#other').value.trim();
+  const place = other || picked;
+  const pEl=$('#t-place');
+  if(place){ pEl.textContent=place; pEl.classList.remove('pending'); }
+  else { pEl.textContent='place — not chosen yet'; pEl.classList.add('pending'); }
+
+  setRow($('#t-date'), fmtDate($('#date').value), 'to be decided');
+  setRow($('#t-time'), fmtTime($('#time').value), 'to be decided');
+}
+
+document.querySelectorAll('.place').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const val=btn.dataset.place;
+    if(picked===val){                       /* tap again to unpick */
+      picked=null; btn.classList.remove('sel');
+    } else {
+      picked=val;
+      document.querySelectorAll('.place').forEach(b=>b.classList.toggle('sel',b===btn));
+    }
+    render();
+  });
+});
+
+/* typing a different place overrides the buttons */
+$('#other').addEventListener('input',()=>{
+  if($('#other').value.trim()){
+    picked=null;
+    document.querySelectorAll('.place').forEach(b=>b.classList.remove('sel'));
+  }
+  render();
+});
+$('#date').addEventListener('input',render);
+$('#time').addEventListener('input',render);
+
+/* date deliberately starts empty */
+render();
+
+/* ---------- screenshot mode ---------- */
+$('#clean').addEventListener('click',()=>{document.body.classList.add('clean');scrollTo(0,0);});
+$('#restore').addEventListener('click',()=>document.body.classList.remove('clean'));
+addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('clean');});
+</script>
+</body>
+</html>
