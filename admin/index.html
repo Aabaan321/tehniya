@@ -160,6 +160,19 @@ const SB_URL = (typeof CONFIG !== 'undefined' && CONFIG.SUPABASE_URL) || '';
 const SB_KEY = (typeof CONFIG !== 'undefined' && CONFIG.SUPABASE_KEY) || '';
 const USE_SB = !LOCAL && !!SB_URL && !!SB_KEY;
 
+/* Supabase RPC, used directly. The e-ticket replies always live in
+   Supabase (that page is standalone), so this is called even when the
+   visit data is coming from the local SQLite server. */
+async function sbRpc(fn, args){
+  const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {
+    method:'POST',
+    headers:{'Content-Type':'application/json', apikey:SB_KEY, Authorization:`Bearer ${SB_KEY}`},
+    body: JSON.stringify(Object.assign({pass:PW}, args||{}))
+  });
+  if (!r.ok) throw new Error('unauthorized');
+  return await r.json().catch(()=>null);
+}
+
 async function rpc(fn, args){
   if (!USE_SB){
     const path = { wits_report:'/api/report', wits_set_kind:'/api/kind', wits_reset:'/api/reset' }[fn];
@@ -169,16 +182,19 @@ async function rpc(fn, args){
     });
     const data = await r.json().catch(()=>({}));
     if (r.status !== 200 || !data.ok) throw new Error('unauthorized');
-    return data.report ? data.report.sessions : null;
+    return data.report ? { sessions: data.report.sessions, eticket: [] } : null;
   }
-  const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {
-    method:'POST',
-    headers:{'Content-Type':'application/json', apikey:SB_KEY, Authorization:`Bearer ${SB_KEY}`},
-    body: JSON.stringify(Object.assign({pass:PW}, args||{}))
-  });
-  if (!r.ok) throw new Error('unauthorized');
-  const data = await r.json().catch(()=>null);
-  return data && data.sessions ? data.sessions : null;
+  const data = await sbRpc(fn, args);
+  return data && data.sessions ? { sessions: data.sessions, eticket: data.eticket || [] } : null;
+}
+
+/* Pull the e-ticket replies. On localhost the main report comes from
+   SQLite, which knows nothing about them, so fetch them separately. */
+async function loadEticket(fromReport){
+  if (fromReport && fromReport.length) return fromReport;
+  if (USE_SB) return fromReport || [];
+  try { const d = await sbRpc('wits_report'); return (d && d.eticket) || []; }
+  catch(e){ return []; }
 }
 
 /* ---------- helpers ---------- */
@@ -296,11 +312,11 @@ async function login(){
   PW = $('#pw').value;
   $('#err').textContent = 'checking…';
   try {
-    const sessions = await rpc('wits_report');
+    const data = await rpc('wits_report');
     $('#login').hidden = true;
     $('#app').hidden = false;
     $('#src').textContent = USE_SB ? 'live · supabase' : 'local · sqlite';
-    render(sessions || []);
+    render(data.sessions || [], await loadEticket(data.eticket));
     setInterval(refresh, 20000);
   } catch (e) {
     $('#err').textContent = 'nope, try again';
@@ -308,18 +324,23 @@ async function login(){
 }
 
 async function refresh(){
-  try { render((await rpc('wits_report')) || []); } catch(e){}
+  try {
+    const data = await rpc('wits_report');
+    render(data.sessions || [], await loadEticket(data.eticket));
+  } catch(e){}
 }
 $('#refresh').onclick = refresh;
 
 $('#clearTests').onclick = async () => {
-  if (!confirm('Delete only your own test runs?\n\nReal visits are kept.')) return;
-  await rpc('wits_reset', USE_SB ? {scope:'tests'} : {scope:'tests'});
+  if (!confirm('Delete only your own test runs?\n\nReal visits and real e-ticket replies are kept.')) return;
+  await rpc('wits_reset', {scope:'tests'});
+  try { await sbRpc('wits_eticket_reset', {scope:'tests'}); } catch(e){}
   refresh();
 };
 $('#reset').onclick = async () => {
-  if (!confirm('Delete EVERY recorded visit, including real ones?\n\nThis cannot be undone.')) return;
+  if (!confirm('Delete EVERYTHING — visits and e-ticket replies, including real ones?\n\nThis cannot be undone.')) return;
   await rpc('wits_reset', {scope:'all'});
+  try { await sbRpc('wits_eticket_reset', {scope:'all'}); } catch(e){}
   refresh();
 };
 async function setKind(id, kind){
@@ -328,10 +349,11 @@ async function setKind(id, kind){
 }
 
 /* ---------- render ---------- */
-function render(raw){
+function render(raw, eticket){
   $('#stamp').textContent = 'updated ' + new Date().toLocaleTimeString();
   const sessions = raw.map(normalise).sort((a,b)=>b.startedAt-a.startedAt);
   const {live, tests, summary:s} = summarise(sessions);
+  ETICKET = eticket || [];
   let html = '';
 
   if (!s.opened){
@@ -387,6 +409,28 @@ function render(raw){
       </div>`;
   }
 
+  /* ---- e-ticket replies (their own section) ---- */
+  const eLive = ETICKET.filter(r=>r.kind!=='test');
+  const eTest = ETICKET.filter(r=>r.kind==='test');
+  html += `<h2>E-ticket replies — /eticket</h2>`;
+  if (!ETICKET.length){
+    html += `<div class="empty">Nothing yet. Every visit to <b>/eticket</b> appears here as its
+      own entry and updates live as she picks — so reloading the page gives you a fresh row
+      to test with.</div>`;
+  } else {
+    if (eLive.length){
+      html += eLive.map((r,i)=>eticketCard(r, eLive.length-i, false)).join('');
+    } else {
+      html += `<div class="empty">No real replies yet — only your tests below.</div>`;
+    }
+    if (eTest.length){
+      html += `<p class="sec-note" style="margin-top:1.2rem">
+        <b>Your tests</b> — ${eTest.length} run${eTest.length===1?'':'s'} from localhost or
+        <b>?test=1</b>, kept separate.</p>`;
+      html += eTest.map((r,i)=>eticketCard(r, eTest.length-i, true)).join('');
+    }
+  }
+
   html += `<h2>Real visits</h2>`;
   html += live.length
     ? live.map((v,i)=>visitCard(v, live.length-i, false)).join('')
@@ -404,6 +448,55 @@ function render(raw){
   document.querySelectorAll('[data-kind]').forEach(b => {
     b.onclick = () => setKind(b.dataset.id, b.dataset.kind);
   });
+}
+
+let ETICKET = [];
+
+/* the page stores raw ISO values; show them the way she'd read them */
+function prettyDate(v){
+  if(!v) return '';
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  if(!m) return v;
+  return new Date(+m[1], +m[2]-1, +m[3])
+    .toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+}
+function prettyTime(v){
+  if(!v) return '';
+  const m = /^(\d{1,2}):(\d{2})/.exec(v);
+  if(!m) return v;
+  const h=+m[1], ampm = h>=12?'PM':'AM', h12 = h%12===0?12:h%12;
+  return `${h12}:${m[2]} ${ampm}`;
+}
+
+function eticketCard(r, n, isTest){
+  const has = v => v !== null && v !== undefined && String(v).trim() !== '';
+  const val = (v, fallback) => has(v)
+    ? `<div class="cv gold">${esc(v)}</div>`
+    : `<div class="cv muted">${fallback}</div>`;
+  const src = r.source === 'typed' ? 'typed it herself'
+            : r.source === 'button' ? 'picked a button' : '—';
+
+  return `<div class="card ${isTest?'test':''}">
+    <div class="visit-head">
+      <strong>${isTest?'Test':'Reply'} ${n} — ${esc(when(r.updated_at))}</strong>
+      <span>
+        ${isTest?'<span class="chip mine">yours</span>':''}
+        <span class="chip ${r.confirmed?'done':''}">${r.confirmed?'sent ✓':'still filling in'}</span>
+        <span class="chip">${esc(r.os||'?')} · ${esc(r.browser||'?')}</span>
+        <span class="chip">${esc(r.screen||'?')}</span>
+        ${r.touch?'<span class="chip">touch</span>':''}
+      </span>
+    </div>
+    <div class="choice">
+      <div><div class="ck">Place</div>${val(r.place,'not picked yet')}
+        <div class="cnote">${esc(src)}</div></div>
+      <div><div class="ck">Her day</div>${val(prettyDate(r.pref_date),'not set')}</div>
+      <div><div class="ck">Her time</div>${val(prettyTime(r.pref_time),'not set')}</div>
+      <div><div class="ck">Opened via</div>
+        <div class="cv sm" style="font-size:.95rem">${esc(r.host||'—')}</div>
+        <div class="cnote">${esc(when(r.created_at))}</div></div>
+    </div>
+  </div>`;
 }
 
 function stat(k,v,foot,cls,small){

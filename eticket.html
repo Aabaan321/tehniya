@@ -169,10 +169,29 @@
   button.shot{
     font-family:var(--ui);font-weight:800;cursor:pointer;border:none;border-radius:999px;
     padding:.8rem 1.7rem;font-size:.95rem;
-    background:linear-gradient(135deg,var(--gold),var(--blush));color:#241238;
-    box-shadow:0 6px 24px rgba(255,160,130,.35);
+    background:transparent;border:1px solid var(--brd);color:var(--dim);
   }
+  button.shot:hover{color:var(--ink);border-color:var(--gold)}
   button.shot:active{transform:scale(.96)}
+
+  .send-card{align-items:center;gap:.5rem}
+  button.send{
+    font-family:var(--ui);font-weight:800;cursor:pointer;border:none;border-radius:999px;
+    padding:.9rem 2rem;font-size:1.02rem;width:100%;
+    background:linear-gradient(135deg,var(--gold),var(--blush));color:#241238;
+    box-shadow:0 6px 26px rgba(255,160,130,.4);
+    transition:transform .15s ease,opacity .3s ease;
+  }
+  button.send:active{transform:scale(.97)}
+  button.send:disabled{
+    background:rgba(255,255,255,.1);color:var(--mint);
+    box-shadow:none;cursor:default;
+  }
+  .sent-note{
+    font-family:var(--display);font-style:italic;color:var(--gold-soft);
+    font-size:.95rem;opacity:0;transition:opacity .5s ease;min-height:1.3em;
+  }
+  .sent-note.show{opacity:1}
   #restore{
     position:fixed;right:14px;bottom:14px;z-index:9;display:none;
     padding:.5rem 1rem;font-size:.8rem;border-radius:999px;cursor:pointer;
@@ -260,8 +279,13 @@
     </div>
   </div>
 
-  <p class="nudge">screenshot this &amp; send it to me 📸
-    <span>that's how it becomes real.</span></p>
+  <div class="card send-card">
+    <button class="send" id="send">Send it to Aabaan ✦</button>
+    <p class="sent-note" id="sent-note">got it — I'll sort out the rest 💫</p>
+  </div>
+
+  <p class="nudge">…or screenshot this &amp; send it to me 📸
+    <span>either works.</span></p>
   <button class="shot" id="clean">📸 Screenshot mode</button>
 </div>
 
@@ -396,6 +420,96 @@ render();
 $('#clean').addEventListener('click',()=>{document.body.classList.add('clean');scrollTo(0,0);});
 $('#restore').addEventListener('click',()=>document.body.classList.remove('clean'));
 addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('clean');});
+
+/* ============================================================
+   send her answer to the dashboard
+
+   One row per visit, updated as she picks — so reloading the page
+   produces a separate entry, which is what makes repeat testing
+   visible instead of overwriting a single row.
+   ============================================================ */
+const SB_URL = "https://pethisakcxoadzwepobi.supabase.co";
+const SB_KEY = "sb_publishable_cq-65XSR5znFpSE0qtR-hw_4TxXLzsp";
+
+/* localhost or ?test=1 files it as a test; ?real=1 forces the opposite */
+function isTest(){
+  const p = new URLSearchParams(location.search);
+  if (p.has('real')) return false;
+  if (p.has('test')) return true;
+  return /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+}
+
+const SID = 'e_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,10);
+
+function describe(){
+  const ua = navigator.userAgent;
+  const browser =
+    /Edg\//.test(ua) ? 'Edge' : /OPR\/|Opera/.test(ua) ? 'Opera' :
+    /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /Firefox\//.test(ua) ? 'Firefox' :
+    /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Unknown browser';
+  const os =
+    /Windows/.test(ua) ? 'Windows' : /Android/.test(ua) ? 'Android' :
+    /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' :
+    /Mac OS X/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'Unknown OS';
+  const w = innerWidth || screen.width || 0, h = innerHeight || screen.height || 0;
+  return {
+    browser, os,
+    screen: (w && h) ? `${w}x${h}` : 'unknown',
+    touch: navigator.maxTouchPoints || 0,
+    lang: navigator.language || '',
+    tz: (()=>{ try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch(e){ return ''; } })(),
+    host: location.hostname,
+    test: isTest()
+  };
+}
+
+let saveTimer = null, lastSent = '', confirmedOnce = false;
+function save(confirmed){
+  if (confirmed) confirmedOnce = true;
+  const other = $('#other').value.trim();
+  const body = {
+    sid: SID,
+    meta: describe(),
+    place: other || picked || '',
+    source: other ? 'typed' : (picked ? 'button' : ''),
+    date: $('#date').value || '',
+    time: $('#time').value || ''
+  };
+  /* Only ever send this key when true. Omitting it lets the database
+     keep whatever it already has — otherwise the pagehide save would
+     send false and wipe the "sent" flag she just set. */
+  if (confirmedOnce) body.confirmed = true;
+
+  /* skip if nothing actually changed */
+  const sig = JSON.stringify([body.place, body.source, body.date, body.time, confirmedOnce]);
+  if (sig === lastSent && !confirmed) return;
+  lastSent = sig;
+
+  fetch(`${SB_URL}/rest/v1/rpc/wits_eticket_save`, {
+    method:'POST',
+    headers:{'Content-Type':'application/json', apikey:SB_KEY, Authorization:`Bearer ${SB_KEY}`},
+    body: JSON.stringify({ payload: body }),
+    keepalive: true
+  }).catch(()=>{});      /* offline or blocked — the page still works */
+}
+
+/* debounce so typing doesn't fire on every keystroke */
+function queueSave(confirmed){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(()=>save(confirmed), confirmed ? 0 : 700);
+}
+
+document.querySelectorAll('.place').forEach(b=>b.addEventListener('click',()=>queueSave()));
+['other','date','time'].forEach(id=>$('#'+id).addEventListener('input',()=>queueSave()));
+addEventListener('pagehide',()=>save());
+
+/* the explicit send */
+$('#send').addEventListener('click',()=>{
+  save(true);
+  $('#send').textContent = 'sent ✓';
+  $('#send').disabled = true;
+  $('#sent-note').classList.add('show');
+});
 </script>
 </body>
 </html>
