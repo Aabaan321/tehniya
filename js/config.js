@@ -8,7 +8,7 @@ const CONFIG = {
   HER_NAME: "Tehniya",
 
   /* ---- analytics backend -------------------------------------
-     Lets the LIVE site record visits, so /admin works on the real
+     Lets the LIVE site record visits, so the dashboard works on the real
      link and not just on your PC. The key below is Supabase's
      PUBLISHABLE key — it is designed to sit in public code. The
      tables themselves are locked down; nothing can be read without

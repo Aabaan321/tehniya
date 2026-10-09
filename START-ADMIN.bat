@@ -17,10 +17,10 @@ if errorlevel 1 (
 
 set ADMIN_PASSWORD=tehniyalove
 
-start "" http://localhost:3000/admin
+start "" http://localhost:3000/stardust-7k2f
 
 echo   Site      http://localhost:3000
-echo   Dashboard http://localhost:3000/admin
+echo   Dashboard http://localhost:3000/stardust-7k2f
 echo   Password  %ADMIN_PASSWORD%
 echo.
 echo   Leave this window OPEN. Closing it stops the server.

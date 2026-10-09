@@ -6,14 +6,14 @@ A local dashboard that shows you what happened when someone went through the pag
 
 ## It works on the live link now
 
-`https://tehniya.vercel.app/admin` — password `tehniyalove`.
+`https://tehniya.vercel.app/stardust-7k2f` — password `tehniyalove`.
 
 **Nothing to configure on Vercel.** No environment variables, no settings. Push and it works.
 
 | Where she opens it | Recorded? | Dashboard |
 |---|---|---|
-| Your Vercel link | ✅ Yes | `tehniya.vercel.app/admin` |
-| `localhost:3000` on your PC | ✅ Yes | `localhost:3000/admin` |
+| Your Vercel link | ✅ Yes | `tehniya.vercel.app/stardust-7k2f` |
+| `localhost:3000` on your PC | ✅ Yes | `localhost:3000/stardust-7k2f` |
 
 There are two backends and the page picks automatically. On **localhost** it uses the local
 SQLite server. **Anywhere else** it talks to Supabase. Same dashboard, same password, same
@@ -57,14 +57,14 @@ node --no-warnings server/server.js
 | | |
 |---|---|
 | Site | <http://localhost:3000> |
-| Dashboard | <http://localhost:3000/admin> |
+| Dashboard | <http://localhost:3000/stardust-7k2f> |
 | Password | `tehniyalove` |
 | Database | `server/analytics.db` |
 
 Needs Node 22.5+ (you have 24.13). **Zero dependencies** — it uses Node's built-in SQLite, so
 there's no `npm install`.
 
-### If `/admin` doesn't load
+### If the dashboard doesn't load
 
 | Symptom | Cause | Fix |
 |---|---|---|

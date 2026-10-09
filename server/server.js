@@ -5,7 +5,7 @@
 
      node server/server.js
      -> site   http://localhost:3000
-     -> admin  http://localhost:3000/admin
+     -> admin  http://localhost:3000/stardust-7k2f
    ============================================================ */
 
 const http = require('node:http');
@@ -332,15 +332,26 @@ function serveStatic(req, res, urlPath) {
     res.writeHead(403).end('Forbidden');
     return;
   }
-  fs.stat(resolved, (err, stat) => {
-    if (err || !stat.isFile()) { res.writeHead(404).end('Not found'); return; }
-    res.writeHead(200, {
-      'Content-Type': MIME[path.extname(resolved).toLowerCase()] || 'application/octet-stream',
-      'Content-Length': stat.size,
-      'Cache-Control': 'no-cache'
+  /* Clean URLs, matching Vercel's cleanUrls behaviour: /eticket
+     resolves to eticket.html, and /foo/ to foo/index.html. */
+  const candidates = [resolved];
+  if (!path.extname(resolved)) {
+    candidates.push(resolved + '.html', path.join(resolved, 'index.html'));
+  }
+
+  (function tryNext(i) {
+    if (i >= candidates.length) { res.writeHead(404).end('Not found'); return; }
+    const file = candidates[i];
+    fs.stat(file, (err, stat) => {
+      if (err || !stat.isFile()) { tryNext(i + 1); return; }
+      res.writeHead(200, {
+        'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream',
+        'Content-Length': stat.size,
+        'Cache-Control': 'no-cache'
+      });
+      fs.createReadStream(file).pipe(res);
     });
-    fs.createReadStream(resolved).pipe(res);
-  });
+  })(0);
 }
 
 const server = http.createServer(async (req, res) => {
@@ -404,16 +415,6 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  /* --- admin page (the same file Vercel serves at /admin) --- */
-  if (req.method === 'GET' && (url === '/admin' || url === '/admin/' || url.startsWith('/admin?'))) {
-    fs.readFile(path.join(ROOT, 'admin', 'index.html'), (err, buf) => {
-      if (err) { res.writeHead(500).end('admin/index.html missing'); return; }
-      res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' });
-      res.end(buf);
-    });
-    return;
-  }
-
   if (req.method === 'GET') { serveStatic(req, res, url); return; }
   res.writeHead(405).end('Method not allowed');
 });
@@ -421,7 +422,7 @@ const server = http.createServer(async (req, res) => {
 server.listen(PORT, () => {
   console.log(`\n  ✦ Written in the Stars — analytics server\n`);
   console.log(`    site   http://localhost:${PORT}`);
-  console.log(`    admin  http://localhost:${PORT}/admin`);
+  console.log(`    admin  http://localhost:${PORT}/stardust-7k2f`);
   console.log(`    db     ${DB_PATH}`);
   console.log(`    pass   ${ADMIN_PASSWORD}\n`);
 });

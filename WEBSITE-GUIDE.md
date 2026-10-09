@@ -592,7 +592,8 @@ tehniya_project/
 ├── og.jpg              The starry image shown when you paste the link.
 ├── vercel.json         Tells Vercel to send noindex headers.
 │
-├── admin/index.html    The dashboard. Served at /admin on the live link
+├── stardust-7k2f/          The dashboard (index.html). Deliberately NOT at
+│   └── index.html      /admin — see ANALYTICS.md. Same URL live and local.
 │                       AND by the local server — one file, both backends.
 │
 ├── START-ADMIN.bat     Double-click to run the LOCAL dashboard. Windows only.

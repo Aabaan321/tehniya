@@ -19,7 +19,7 @@ const Track = (() => {
 
   /* Two backends. On your PC the local Node server is there, so use
      it. Anywhere else — the real Vercel link — talk straight to
-     Supabase, which is what makes /admin work on the live site. */
+     Supabase, which is what makes the dashboard work on the live site. */
   const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
   const SB_URL = (typeof CONFIG !== 'undefined' && CONFIG.SUPABASE_URL) || '';
   const SB_KEY = (typeof CONFIG !== 'undefined' && CONFIG.SUPABASE_KEY) || '';
