@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>For Miss Pretty</title>
-<meta name="description" content="A calendar with your name in it.">
+<meta name="description" content="Something for you, for New Year.">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#013840">
 <meta property="og:title" content="For Miss Pretty">
-<meta property="og:description" content="A calendar with your name in it.">
+<meta property="og:description" content="Something for you, for New Year.">
 <meta property="og:image" content="https://tehniya.vercel.app/newyear/preview.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='3' y='2' width='26' height='28' rx='2' fill='%2396093a'/><rect x='3' y='2' width='26' height='8' fill='%23eebc55'/><text x='16' y='26' font-size='17' font-family='serif' font-weight='bold' text-anchor='middle' fill='%23ffe9a6'>1</text></svg>">
@@ -18,7 +18,7 @@
 <body>
 <canvas id="silk" aria-hidden="true"></canvas>
 <main>
-  <section id="stage" aria-label="A tear-off calendar for 2026">
+  <section id="stage" aria-label="A tear-off calendar">
     <canvas id="scene"></canvas>
     <p id="opening"></p>
     <button id="pull" aria-label="Tear off the page"></button>
@@ -27,6 +27,15 @@
       <h1 class="sr" id="named-name"></h1>
       <p id="named-line"></p>
       <button id="named-go" class="go"></button>
+    </div>
+    <div id="count" class="foil" aria-live="polite" hidden>10</div>
+    <div id="hold" hidden>
+      <p id="hold-line" aria-live="polite"></p>
+      <button id="hold-go"></button>
+    </div>
+    <div id="midnight" hidden>
+      <p id="midnight-line" class="foil" role="status"></p>
+      <button id="midnight-go" class="go"></button>
     </div>
   </section>
 
