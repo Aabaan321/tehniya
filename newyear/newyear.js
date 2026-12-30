@@ -729,4 +729,7 @@ const fonts = document.fonts ? Promise.all(['40px Rozha', '20px Kalam', '20px Hi
 Promise.race([fonts.catch(() => {}), new Promise(r => setTimeout(r, 2500))]).then(() => {
   layout(); raf = requestAnimationFrame(frame);
 });
+/* read-only, for visits.js */
+const dayNames = stops.map(s => `${dateOf(s.i).getDate()} ${MONTHS[dateOf(s.i).getMonth()]}`);
+window.calendarNow = () => ({ phase, stop, days: dayNames });
 })();

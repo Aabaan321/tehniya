@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New Year page visits</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+:root{color-scheme:dark;--bg:#170710;--card:#24101b;--line:#432636;--ink:#fff3e6;--dim:#cbb0b8;--bar:#d99a2b}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 system-ui,sans-serif}
+main{max-width:60rem;margin:0 auto;padding:1.5rem 1rem 4rem}
+h1{font-size:1.5rem;margin:0}h2{font-size:1.1rem;margin:2.2rem 0 .8rem}h3{font-size:1rem;margin:0}
+p{margin:.3rem 0}.dim{color:var(--dim)}
+form{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem}
+input,button{font:inherit;color:inherit;border:1px solid var(--line);border-radius:6px;padding:.6rem .8rem;min-height:44px}
+input{background:var(--card);flex:1 1 14rem}button{background:#4a1230;cursor:pointer}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:.8rem;margin-top:1.2rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:1rem}
+.tiles b{display:block;font-size:1.6rem;font-weight:600;line-height:1.25}
+.visit{margin-bottom:1rem}.top{display:flex;justify-content:space-between;gap:.6rem 1rem;flex-wrap:wrap;align-items:center}
+.live::before{content:"";display:inline-block;width:.6em;height:.6em;border-radius:50%;background:#3ecf7a;margin-right:.45em}
+table{width:100%;border-collapse:collapse;margin:.6rem 0}
+td,th{padding:.28rem 0;text-align:left;font-weight:400;vertical-align:middle}
+th{width:11.5rem;padding-right:.8rem}td.n{width:5.2rem;text-align:right;font-variant-numeric:tabular-nums}
+.b{height:14px;min-width:2px;background:var(--bar);border-radius:0 4px 4px 0}
+tr:hover .b{background:#f0b84d}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.5rem 1rem;margin:.8rem 0}
+dt{color:var(--dim);font-size:.85rem}dd{margin:0}
+summary{cursor:pointer;padding:.5rem 0}ol{list-style:none;padding:0;margin:0}
+li{display:flex;gap:1rem;padding:.2rem 0}li span{flex:0 0 4rem;color:var(--dim);font-variant-numeric:tabular-nums}
+@media(max-width:30rem){th{width:8.4rem}td.n{width:4.4rem}}
+</style>
+</head>
+<body>
+<main>
+  <h1>New Year page visits</h1>
+  <p id="status" class="dim" role="status"></p>
+  <form id="gate"><input id="pw" type="password" autocomplete="current-password" aria-label="Password" placeholder="Password" required><button>Open</button></form>
+  <div id="out" hidden></div>
+</main>
+<script src="newyear/visits-config.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+/* text is always set as text, never as HTML, because anyone could send a fake visit */
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const long = ms => { const s = Math.round((ms || 0) / 1000); return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${Math.floor(s / 3600)}h ${Math.floor(s % 3600 / 60)}m`; };
+const ready = VISITS.url && VISITS.key;
+let pass = '', open = new Set(), timer = 0;
+
+async function rpc(name, args = {}) {
+  const r = await fetch(VISITS.url.replace(/\/+$/, '') + '/rest/v1/rpc/' + name, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: VISITS.key }, body: JSON.stringify({ pass, ...args }) });
+  if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.code === '42501' ? 'Wrong password.' : `Supabase said: ${e.message || r.status}`); }
+  return r.status === 204 ? null : r.json();
+}
+const country = v => { try { return v.country ? new Intl.DisplayNames(['en'], { type: 'region' }).of(v.country) : 'Not known'; } catch (e) { return v.country; } };
+
+function bars(sections) {
+  const rows = Object.entries(sections).map(([k, v]) => [k, Number(v) || 0]).sort((a, b) => b[1] - a[1]);
+  const top = Math.max(1, ...rows.map(r => r[1])), all = rows.reduce((n, r) => n + r[1], 0) || 1;
+  return el('table', {}, el('tbody', {}, ...rows.map(([k, v]) => {
+    const bar = el('div', { className: 'b' }); bar.style.width = v / top * 100 + '%';
+    return el('tr', { title: `${k}: ${long(v)}, ${Math.round(v / all * 100)}% of the time` }, el('th', { scope: 'row', textContent: k }), el('td', {}, bar), el('td', { className: 'n', textContent: long(v) }));
+  })));
+}
+function add(list) { const sum = {}; for (const v of list) for (const k in v.sections) sum[k] = (sum[k] || 0) + (Number(v.sections[k]) || 0); return sum; }
+const taps = v => v.events.filter(e => /^(Tapped|Opened \d|Tore)/.test(e.what)).length;
+const tile = (big, small) => el('div', { className: 'card' }, el('b', { textContent: big }), small);
+
+function card(v, n) {
+  const i = v.info, more = el('details', { open: open.has(v.id) }, el('summary', { textContent: `Everything she did (${v.events.length})` }),
+    el('ol', {}, ...v.events.map(e => el('li', {}, el('span', { textContent: long(e.t * 1000) }), String(e.what)))));
+  if (v.mine) more.firstChild.textContent = `Timeline (${v.events.length})`;
+  more.ontoggle = () => more.open ? open.add(v.id) : open.delete(v.id);
+  const who = el('button', { textContent: v.mine ? 'This was not me' : 'This was me' });
+  who.onclick = () => rpc('ny_mark', { which: v.device, is_mine: !v.mine }).then(load).catch(fail);
+  const facts = [['Country', country(v)], ['Device', [i.type, i.os, i.model].filter(Boolean).join(', ')], ['Opened in', i.browser], ['Screen', i.screen], ['Timezone', i.timezone], ['Language', i.language], ['Came from', i.from || 'A direct link'], ['Taps and tears', String(taps(v))]];
+  return el('article', { className: 'card visit' },
+    el('div', { className: 'top' }, el('h3', { textContent: `${n ? `Watch ${n}: ` : ''}${new Date(v.started_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}` }), v.live ? el('span', { className: 'live', textContent: 'On the page now' }) : '', who),
+    el('p', { textContent: `${long(v.active_ms)} on the page. ${v.finished ? 'Reached the letter.' : 'Did not reach the letter.'}` }),
+    el('dl', {}, ...facts.map(([a, b]) => el('div', {}, el('dt', { textContent: a }), el('dd', { textContent: b || 'Not known' })))), bars(v.sections), more);
+}
+function draw(all) {
+  const hers = all.filter(v => !v.mine), me = all.filter(v => v.mine), sum = add(hers), top = Object.entries(sum).sort((a, b) => b[1] - a[1])[0];
+  const out = $('out'); out.hidden = false; out.replaceChildren();
+  if (!hers.length) out.append(el('h2', { textContent: 'No visits yet' }), el('p', { className: 'dim', textContent: 'The first one will show up here by itself.' }));
+  else out.append(
+    el('div', { className: 'tiles' }, tile(hers.length, hers.length === 1 ? 'time opened' : 'times opened'), tile(hers.filter(v => v.finished).length, 'times she reached the letter'),
+      tile(long(hers.reduce((n, v) => n + v.active_ms, 0)), 'total time on the page'), tile(top ? top[0] : '', 'where she spent the most time'), tile(hers.reduce((n, v) => n + taps(v), 0), 'taps and tears'), tile(new Set(hers.map(v => v.device)).size, 'devices or browsers')),
+    el('h2', { textContent: 'Time on each section, all visits together' }), el('div', { className: 'card' }, bars(sum)),
+    el('h2', { textContent: 'Each visit' }), ...hers.map((v, k) => card(v, hers.length - k)));
+  if (me.length) {
+    const wipe = el('button', { textContent: 'Delete my own visits' });
+    wipe.onclick = () => { if (confirm('Delete all visits marked as yours?')) rpc('ny_clear_mine').then(load).catch(fail); };
+    out.append(el('div', { className: 'top' }, el('h2', { textContent: 'Your own visits (not counted above)' }), wipe), ...me.map(v => card(v)));
+  }
+}
+const fail = e => { $('status').textContent = e.message; };
+let last = '';
+async function load() {
+  const data = await rpc('ny_report'), text = JSON.stringify(data);
+  $('gate').hidden = true; $('status').textContent = `Updates by itself. Last checked ${new Date().toLocaleTimeString()}.`;
+  if (text !== last) { last = text; draw(data); }
+}
+if (!ready) { $('gate').hidden = true; $('status').textContent = 'Not switched on yet: visits-config.js still needs the Supabase URL and key.'; }
+$('gate').onsubmit = e => { e.preventDefault(); pass = $('pw').value; load().then(() => { clearInterval(timer); timer = setInterval(() => document.hidden || load().catch(fail), 10000); }).catch(fail); };
+</script>
+</body>
+</html>
