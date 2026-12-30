@@ -2,10 +2,14 @@
    Change anything between the quotes, save, and push. */
 
 const NOTE = {
+  /* Her real name: this is what the gold pages spell. */
   name: "Tehniya",
 
+  /* How the letter greets her. */
+  greeting: "Miss Pretty,",
+
   /* Shown above the calendar when she opens the page. */
-  opening: "Tehniya, tear the page off.",
+  opening: "Miss Pretty, tear the page off.",
 
   /* The handwritten notes on the calendar. She stops at each of these dates.
      Keep the first on 01-01 and the last on 12-31. */
@@ -13,7 +17,7 @@ const NOTE = {
     { date: "01-01", text: "Page one. I had no idea how good this one would get." },
     { date: "03-18", text: "Nothing special on the calendar today. Then there was you." },
     { date: "06-05", text: "Missed you." },
-    { date: "08-22", text: "Missed you. (Yes, again.)" },
+    { date: "08-22", text: "Missed you, Miss Pretty. (Yes, again.)" },
     { date: "10-30", text: "At this point I should just print it on every page." },
     { date: "12-31", text: "Last page. The best part of this whole year is reading it right now." }
   ],
@@ -28,7 +32,7 @@ const NOTE = {
     "I miss you. A lot, actually. Mostly at small moments, when something happens and you're the person I want to tell.",
     "If someone asked me for the best part of this year, I wouldn't name a place or a day. I'd say you. You made it better just by being in it, and I'm writing that down here so you can't argue with it.",
     "I hope this new one is gentle with you. I hope it gives you the things you've quietly stopped asking for. And I hope I get to be around for a lot of it.",
-    "You're the most special person I know. That was true on the first page, and it's true on this one."
+    "Tehniya, you're the most special person I know. That was true on the first page, and it's true on this one."
   ],
   signOff: "Yours, and missing you",
 
@@ -40,7 +44,7 @@ const NOTE = {
     "Make you laugh at something stupid.",
     "Ask how your day was, and want the long answer.",
     "Remind you how special you are. You'll have forgotten.",
-    "Your day. You choose, I'll show up.",
+    "Miss Pretty's day. You choose, I'll show up.",
     "Good food. No sharing rules.",
     "Tell you something I've been meaning to say.",
     "Listen. Just that.",
@@ -52,5 +56,5 @@ const NOTE = {
     "Send you a song and wait for the verdict."
   ],
 
-  closing: "Happy New Year,\nTehniya."
+  closing: "Happy New Year,\nMiss Pretty."
 };
