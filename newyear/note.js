@@ -8,25 +8,28 @@ const NOTE = {
   /* Shown above the calendar when she opens the page. */
   opening: "Miss Pretty, tear the page off.",
 
-  /* The six pages she tears off. "big" is the gold lettering, "text" is the handwriting under it. */
+  /* The pages she tears off, in the order she sees them. Dates are month-day, in 2026.
+     When a date is earlier than the one before it, the calendar rewinds.
+     "icon" is the little gold drawing: heart, text, reply, voice, sketch, cake, gift, grill or clock.
+     "golden: true" turns the whole page to gold. */
   pages: [
-    { big: "This year", text: "was good because of you." },
-    { big: "Every day", text: "I missed you." },
-    { big: "Every hour", text: "still missing you." },
-    { big: "Every minute", text: "yes, that one too." },
-    { big: "Every second", text: "I miss you every second of it." },
-    { big: "New Year", text: "I wish I was there with you for it." }
+    { date: "10-15", icon: "cake",   text: "Your birthday. This is where my year really starts." },
+    { date: "06-29", icon: "text",   text: "The first time I texted you." },
+    { date: "07-03", icon: "reply",  text: "You replied. Four days. Yes, I counted." },
+    { date: "08-17", icon: "voice",  text: "The first day we ever spoke." },
+    { date: "09-15", icon: "sketch", text: "I sketched you. I hadn't even met you yet." },
+    { date: "10-17", icon: "gift",   text: "I met you. I gave you your gift, and I completely lost it.", golden: true },
+    { date: "10-20", icon: "grill",  text: "The barbecue. The first time you came to my house." },
+    { date: "12-31", icon: "clock",  text: "I miss you every second. I wish I was there." }
   ],
+  rewind: "Okay, maybe a little before that…",
 
-  /* Shown under her name once the pages have spelled it. */
-  nameLine: "Every page of this year, and they all say the same thing.",
+  /* Shown under her name. {days} is counted from the earliest page to the last. */
+  nameLine: "{days} pages. One for every day since I first texted you.",
   nameButton: "Count down with me",
 
-  /* The countdown. She holds the gold button while it runs. */
-  holdLine: "I wish I was over there. So hold on here, and we'll go into the new year together.",
-  holdButton: "Hold",
-  holdOn: "Got you. Don't let go.",
-  holdLost: "Come back, we're not there yet.",
+  /* Shown under the countdown, which runs by itself after that one tap. */
+  countLine: "I wish I was over there. So let's go into the new year together.",
   midnight: "Happy\nNew Year,\nMiss Pretty",
   letterButton: "Read your letter",
 
@@ -34,17 +37,37 @@ const NOTE = {
   greeting: "Miss Pretty,",
   letter: [
     "Happy New Year.",
-    "This year was good because of you. I could dress that up, but that's really all it is. You were in it, so it was good.",
-    "And I miss you. Not now and then. Every second of it.",
-    "I wish I was there for New Year. Over there, right next to you, not on the other side of a screen. I'd have liked yours to be the first face I saw this year.",
-    "I hope this new one is gentle with you. I hope it gives you the things you've quietly stopped asking for. And I hope I get to be around for a lot of it.",
-    "Tehniya, you're the most special person I know. The year can change. That won't."
+    "My year didn't start in January. It started in October, with your birthday.",
+    "Before that it was only little things. A text in June, and four days of waiting for you to reply. The first time we spoke, in August. A sketch I made of you in September, a whole month before I met you. That should tell you something.",
+    "And then the 17th. That one was golden. I finally met you, I gave you your birthday gift, and I completely lost it. I still remember it. Three days later you were at my house for the barbecue.",
+    "This year was good because of you. It's really that simple.",
+    "And I miss you. Every second of it. I wish I was there for New Year, right next to you, and not on the other side of a screen.",
+    "I hope this new one is gentle with you. I hope it gives you the things you've quietly stopped asking for. And I hope I get to be around for all of it.",
+    "Tehniya, you are very, very, very special to me. You're one of the most important people in my life, and I wanted you to start the year knowing it."
   ],
   signOff: "Yours, and missing you",
 
-  /* The empty 2027 calendar under the letter. Each day she taps shows one of these. */
+  /* The live counter under the letter. It counts from the start of this day. */
+  since: "2026-10-17",
+  sinceLine: "seconds since the day I met you.",
+  sinceMore: "I miss you every second of it.",
+
+  /* The big words. */
+  everything: "You mean everything to me.",
+  moreThan: "More than everything.",
+
+  /* The 2027 calendar. The dates in "ours" are gold; every other day shows one of the promises. */
   yearTitle: "365 clean pages",
-  yearLine: "I've already pencilled a few things in. Tap any day.",
+  yearLine: "The gold ones are already ours. Tap any day.",
+  ours: {
+    "06-29": "One year since my first text to you.",
+    "07-03": "One year since you replied. Best four-day wait of my life.",
+    "08-17": "One year since the first time we spoke.",
+    "09-15": "One year since I first sketched you. I owe you a new one.",
+    "10-15": "Your birthday, Miss Pretty.",
+    "10-17": "One year since the golden day. The day I met you.",
+    "10-20": "One year since the barbecue. Same place?"
+  },
   promises: [
     "Miss you. (Safe guess.)",
     "Make you laugh at something stupid.",
@@ -59,7 +82,8 @@ const NOTE = {
     "A long call that was meant to be a short one.",
     "Nothing planned. Still thinking about you.",
     "Celebrate something small of yours like it's huge.",
-    "Send you a song and wait for the verdict."
+    "Send you a song and wait for the verdict.",
+    "Sketch you again."
   ],
 
   closing: "Wish I was there,\nMiss Pretty."
