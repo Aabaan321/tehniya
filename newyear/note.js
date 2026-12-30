@@ -33,7 +33,7 @@ const NOTE = {
   midnight: "Happy\nNew Year,\nMiss Pretty",
   letterButton: "Read your letter",
 
-  /* The letter. One line in quotes = one paragraph. */
+  /* The letter, in his own words. One line in quotes = one paragraph. */
   greeting: "Miss Pretty,",
   letter: [
     "Happy New Year.",
