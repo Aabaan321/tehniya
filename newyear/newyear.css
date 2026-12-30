@@ -84,7 +84,7 @@ header{padding-bottom:1rem;margin-bottom:1.7rem}
 #since-num span{display:inline-block;width:.64em}
 #since-num .comma{width:.26em}
 #since-line{font-size:1.2rem;margin:.9rem 0 .5rem}
-#since-more{font:400 clamp(1.6rem,6vw,2.4rem)/1.3 var(--hand)}
+#since-more{text-wrap:balance;font:400 clamp(1.6rem,6vw,2.4rem)/1.3 var(--hand)}
 #everything{min-height:92vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6rem}
 #all{font:400 clamp(1.8rem,7.4vw,3.4rem)/1.2 var(--hand);text-wrap:balance}
 #more{font:400 clamp(3.2rem,16.4vw,11rem)/.98 var(--display);max-width:7em;padding:.08em 0 .14em;background-size:250% 100%;filter:drop-shadow(0 6px 30px rgba(20,0,10,.6));animation:sheen 7s linear infinite}
