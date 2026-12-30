@@ -37,11 +37,12 @@ const NOTE = {
   greeting: "Miss Pretty,",
   letter: [
     "Happy New Year.",
-    "This year was good because of you, and I miss you every second of it.",
-    "I still think about the 17th of October. I finally met you, and I completely lost it.",
-    "I wish I was there for New Year, right next to you.",
-    "I wish the year ahead is very, very good and beautiful for you, and I hope you make only good memories.",
-    "Tehniya, you are very, very, very special to me, and one of the most important people in my life."
+    "If there’s one thing that made this year special, it’s you. You’ve made it so much more beautiful, and I’ve missed you more than you know.",
+    "I still think about the 17th of October, when I finally met you, and the 20th of October, our incredible barbecue day. These are some of my most cherished memories, and I’ll treasure them forever.",
+    "I wish I could be right next to you this New Year.",
+    "I hope the coming year is as beautiful as you are and brings you all the happiness, love and beautiful memories you deserve.",
+    "Tehniya, you mean more to me than words can express. You’re genuinely one of the most important people in my life.",
+    "Happy New Year, Miss Pretty. ❤️"
   ],
 
   /* The live counter under the letter. It counts from the start of this day. */
