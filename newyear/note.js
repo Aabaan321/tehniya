@@ -40,6 +40,7 @@ const NOTE = {
     "This year was good because of you, and I miss you every second of it.",
     "I still think about the 17th of October. I finally met you, and I completely lost it.",
     "I wish I was there for New Year, right next to you.",
+    "I wish the year ahead is very, very good and beautiful for you, and I hope you make only good memories.",
     "Tehniya, you are very, very, very special to me, and one of the most important people in my life."
   ],
 
