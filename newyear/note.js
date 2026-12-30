@@ -42,7 +42,6 @@ const NOTE = {
     "I wish I was there for New Year, right next to you.",
     "Tehniya, you are very, very, very special to me, and one of the most important people in my life."
   ],
-  signOff: "Yours, and missing you",
 
   /* The live counter under the letter. It counts from the start of this day. */
   since: "2026-10-17",
