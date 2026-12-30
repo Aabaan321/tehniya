@@ -6,7 +6,9 @@ const cv = $('scene'), cx = cv.getContext('2d');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const WEEK = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-const PAPER = '#fdfcf9', RED = '#d62f1c', INK = '#1d2547', PEN = '#2338a0';
+const IVORY = '#fff3e0', WINE = '#3a0418';
+/* one jewel-coloured paper per month; the silk behind is always a different family */
+const PAPERS = ['#96093a','#a5126e','#b00d66','#5f1ca6','#0d55b5','#006876','#057048','#a00d1c','#86107a','#045f40','#3523ab','#005e6b'];
 const DAYS = 365;
 const dateOf = i => new Date(2026, 0, 1 + i);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -20,15 +22,11 @@ const stops = NOTE.days.map(d => {
 }).sort((a, b) => a.i - b.i);
 const noteAt = new Map(stops.map(s => [s.i, s.text]));
 
-/* the wall is repainted as the year goes: winter, spring, summer, monsoon, autumn, winter */
-const WALLS = [[23,80,90],[47,122,84],[232,154,28],[52,104,160],[122,52,88],[30,38,84]];
-const SUNRISE = [214,58,34];
-
 let W, H, D, pad, targets;
 let phase = 'ready';          /* ready | tearing | flurry | naming | named | leaving | done */
 let day = stops[0].i, stop = 0;
 let lift = 0, sway = 0, dragging = null, idle = 0;
-let wall = WALLS[0].slice(), sun = 0, sunTo = 0;
+let flecks = [];
 let leaves = [], loose = null, flurry = null, nameT = 0, last = 0, raf = 0;
 
 /* ---------- sound: paper, and one note per letter of her name ---------- */
@@ -67,17 +65,31 @@ function note(freq, at = 0, vol = .16) {
 /* ---------- drawing paper ---------- */
 function canvas(w, h) { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; }
 
-const sprites = {};
-function sprite(date, small) {
-  const n = date.getDate(), key = n + (small ? 's' : 'b');
-  if (sprites[key]) return sprites[key];
-  const w = small ? 44 : 220, h = w * 1.25, c = canvas(w, h), g = c.getContext('2d');
-  g.fillStyle = PAPER; g.fillRect(0, 0, w, h);
-  g.fillStyle = INK; g.fillRect(w * .2, h * .1, w * .6, h * .045);
-  g.fillStyle = RED; g.font = `${w * .72}px Rozha, Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-  g.fillText(n, w / 2, h * .76);
-  return sprites[key] = c;
+/* gold foil: a hard-edged metallic gradient whose bright band can be moved with `shift` */
+function foil(g, w, h, shift = 0) {
+  const x = (shift - .5) * w * 1.1, f = g.createLinearGradient(x, 0, x + w, h);
+  [[0,'#e3ab48'],[.18,'#efbf5e'],[.34,'#ffe9a6'],[.42,'#fffdf0'],[.5,'#ffdf8e'],[.68,'#d99a35'],[.84,'#f7d27a'],[1,'#e3ab48']].forEach(c => f.addColorStop(...c));
+  return f;
 }
+const memo = new Map();
+const once = (key, make) => { if (!memo.has(key)) memo.set(key, make()); return memo.get(key); };
+/* the numeral in foil, laid over the month's paper */
+const numeral = (n, small) => once(`n${n}${small}`, () => {
+  const w = small ? 44 : 220, h = w * 1.25, c = canvas(w, h), g = c.getContext('2d');
+  g.fillStyle = foil(g, w, h, .3); g.font = `${w * .74}px Rozha, Georgia, serif`; g.textAlign = 'center';
+  g.fillText(n, w / 2, h * .7); g.fillRect(w * .2, h * .1, w * .6, h * .035); return c;
+});
+/* the gold back of a page, at one of 12 angles to the light, with the date pressed into it */
+const GLINTS = 12;
+const gilt = (n, k, small) => once(`g${n}${k}${small}`, () => {
+  const w = small ? 44 : 160, h = w * 1.25, c = canvas(w, h), g = c.getContext('2d');
+  const v = .5 - .5 * Math.cos(k / GLINTS * Math.PI * 2), tone = (a, b) => a.map((q, i) => Math.round(mix(q, b[i], v)));
+  const f = g.createLinearGradient(0, 0, w, h);
+  f.addColorStop(0, `rgb(${tone([214,150,48],[255,246,206])})`); f.addColorStop(.5, `rgb(${tone([240,184,78],[255,252,236])})`); f.addColorStop(1, `rgb(${tone([176,108,24],[250,206,110])})`);
+  g.fillStyle = f; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(110,40,10,.42)'; g.font = `${w * .66}px Rozha, Georgia, serif`; g.textAlign = 'center'; g.fillText(n, w / 2, h * .7);
+  return c;
+});
 
 function wrap(g, text, max) {
   const lines = ['']; 
@@ -89,28 +101,35 @@ function wrap(g, text, max) {
 }
 
 const pageCache = new Map();
-function page(i) {
-  if (pageCache.has(i)) return pageCache.get(i);
-  const w = pad.w * D, h = pad.h * D, c = canvas(w, h), g = c.getContext('2d'), d = dateOf(i);
-  g.fillStyle = PAPER; g.fillRect(0, 0, w, h);
-  g.fillStyle = 'rgba(29,37,71,.35)';
-  for (let x = w * .02; x < w; x += w * .028) g.fillRect(x, h * .018, w * .014, Math.max(1, D * .8));
-  g.textAlign = 'center'; g.fillStyle = INK;
-  g.font = `${w * .105}px Rozha, Georgia, serif`; g.fillText(MONTHS[d.getMonth()], w / 2, h * .125);
-  g.fillStyle = RED; g.font = `${w * .62}px Rozha, Georgia, serif`; g.fillText(d.getDate(), w / 2, h * .525);
-  g.fillStyle = INK; g.font = `${w * .066}px Hind, sans-serif`; g.fillText(WEEK[d.getDay()], w / 2, h * .615);
-  g.fillRect(w * .1, h * .65, w * .8, Math.max(1, D * 1.2));
+function paint(c, i, shine) {
+  const w = c.width, h = c.height, g = c.getContext('2d'), d = dateOf(i), gold = foil(g, w, h, shine);
+  g.fillStyle = PAPERS[d.getMonth()]; g.fillRect(0, 0, w, h);
+  const glow = g.createRadialGradient(w * .4, h * .3, 0, w * .5, h * .5, h * .8);
+  glow.addColorStop(0, 'rgba(255,190,150,.2)'); glow.addColorStop(.55, 'rgba(0,0,0,0)'); glow.addColorStop(1, 'rgba(20,0,20,.42)');
+  g.fillStyle = glow; g.fillRect(0, 0, w, h);
+  g.strokeStyle = gold; g.lineWidth = w * .009; g.strokeRect(w * .04, w * .055, w * .92, h - w * .095);
+  g.lineWidth = w * .003; g.strokeRect(w * .06, w * .075, w * .88, h - w * .135);
+  g.textAlign = 'center'; g.fillStyle = gold;
+  g.font = `${w * .1}px Rozha, Georgia, serif`; g.fillText(MONTHS[d.getMonth()], w / 2, h * .15);
+  g.font = `${w * .6}px Rozha, Georgia, serif`; g.fillText(d.getDate(), w / 2, h * .535);
+  g.fillRect(w * .36, h * .65, w * .28, w * .006);
+  g.fillStyle = IVORY; g.font = `${w * .064}px Hind, sans-serif`; g.fillText(WEEK[d.getDay()], w / 2, h * .622);
   const text = noteAt.get(i);
   if (text) {
-    g.fillStyle = PEN;
-    let size = w * .092, lines;
-    do { g.font = `${size}px Kalam, cursive`; lines = wrap(g, text, w * .82); size *= .95; } while (lines.length * size * 1.25 > h * .29);
-    const lh = size * 1.28, top = h * .82 - (lines.length - 1) * lh / 2;
+    let size = w * .09, lines;
+    do { g.font = `${size}px Kalam, cursive`; lines = wrap(g, text, w * .8); size *= .95; } while (lines.length * size * 1.25 > h * .265);
+    const lh = size * 1.3, top = h * .81 - (lines.length - 1) * lh / 2;
     g.save(); g.translate(w / 2, 0); g.rotate(-.018);
     lines.forEach((l, k) => g.fillText(l, 0, top + k * lh + size * .25)); g.restore();
   }
-  if (pageCache.size > 6) pageCache.delete(pageCache.keys().next().value);
-  pageCache.set(i, c); return c;
+  return c;
+}
+function page(i) {
+  if (!pageCache.has(i)) {
+    if (pageCache.size > 6) pageCache.delete(pageCache.keys().next().value);
+    pageCache.set(i, paint(canvas(pad.w * D, pad.h * D), i, .3));
+  }
+  return pageCache.get(i);
 }
 
 /* One sheet, hinged at its top edge and bent toward you. `k` is how far it is lifted. */
@@ -125,10 +144,10 @@ function sheet(img, k, sx, w, h) {
     const p0 = f / (f - z0), p1 = f / (f - z), top = y0 * p0, bot = y * p1;
     const wide = w * (p0 + p1) / 2, x = -wide / 2 + sx * u * u;
     const back = bot < top, t = Math.min(top, bot), hh = Math.abs(bot - top) + .8;
-    if (back) { cx.fillStyle = '#efece4'; cx.fillRect(x, t, wide, hh); }
+    if (back) { cx.fillStyle = `rgb(${[214,150,48].map((q, c) => Math.round(mix(q, [255,240,190][c], Math.pow(Math.sin(a), 2))))})`; cx.fillRect(x, t, wide, hh); }
     else cx.drawImage(img, 0, s / n * img.height, img.width, img.height / n, x, t, wide, hh);
-    const shade = back ? .16 - .1 * Math.sin(a) : .2 * Math.sin(a) * k;
-    if (shade > .004) { cx.fillStyle = `rgba(29,37,71,${shade})`; cx.fillRect(x, t, wide, hh); }
+    const shade = back ? 0 : .3 * Math.sin(a) * k;
+    if (shade > .004) { cx.fillStyle = `rgba(20,0,16,${shade})`; cx.fillRect(x, t, wide, hh); }
   }
 }
 
@@ -136,7 +155,7 @@ function sheet(img, k, sx, w, h) {
 function layout() {
   const ow = W, oh = H;
   W = innerWidth; H = innerHeight; D = Math.min(devicePixelRatio || 1, 2);
-  cv.width = W * D; cv.height = H * D;
+  cv.width = W * D; cv.height = H * D; Silk.size();
   const w = Math.min(W * .74, H * .37, 380), h = w * 1.3, head = w * .36;
   pad = { w, h, head, x: W / 2, y: (H - h - head) * .5 + head };
   pageCache.clear();
@@ -212,7 +231,7 @@ function moveLeaf(l, dt, t) {
     const lift = Math.sin(Math.PI * k) * W * .16 * l.side;
     l.x = mix(l.fx, g.x, e) + lift; l.y = mix(l.fy, g.y, e) - Math.sin(Math.PI * k) * H * .06;
     l.size = mix(l.fs, g.size, e); l.rot = mix(l.fr, l.lean, e);
-    l.flip = (1 - e) * l.side * 9 + (calm ? 0 : Math.sin(t * 1.7 - g.x * .011) * .38 * e);
+    l.flip = Math.PI + (1 - e) * l.side * 9 + (calm ? 0 : Math.sin(t * 1.7 - g.x * .011) * .38 * e);
   } else if (l.mode === 'out') {
     l.age += dt; if (l.age < 0) return;
     l.vy -= H * 1.9 * dt; l.y += l.vy * dt; l.x += l.vx * dt; l.rot += l.vr * dt; l.flip += l.vf * dt;
@@ -225,28 +244,27 @@ function drawLeaf(l) {
   const near = l.mode === 'form' ? 1 : l.size / 6;
   const co = Math.cos(l.rot), si = Math.sin(l.rot), sy = Math.max(.08, Math.abs(c));
   cx.setTransform(D * co, D * si, -D * si * sy, D * co * sy, D * l.x, D * l.y);
-  cx.fillStyle = 'rgba(20,10,30,.2)'; cx.fillRect(-w / 2 + near * .6, -h / 2 + near, w, h);
-  if (c >= 0) cx.drawImage(sprite(l.d, w * D < 60), -w / 2, -h / 2, w, h);
-  else { cx.fillStyle = '#e9e5db'; cx.fillRect(-w / 2, -h / 2, w, h); }
+  cx.fillStyle = 'rgba(16,0,14,.3)'; cx.fillRect(-w / 2 + near * .6, -h / 2 + near, w, h);
+  const small = w * D < 60, n = l.d.getDate();
+  if (c >= 0) { cx.fillStyle = PAPERS[l.d.getMonth()]; cx.fillRect(-w / 2, -h / 2, w, h); cx.drawImage(numeral(n, small), -w / 2, -h / 2, w, h); }
+  else {
+    /* light travels across the gold in waves, with every sheet catching it slightly differently */
+    const wave = l.mode === 'form' ? now * .22 - l.x / W * .8 + l.y / H * .5 + (l.i * .618 % 1) * .3 : l.i * .618 + l.flip * .3;
+    cx.drawImage(gilt(n, Math.floor((wave % 1 + 1) % 1 * GLINTS), small), -w / 2, -h / 2, w, h);
+  }
 }
 
 /* ---------- the frame ---------- */
-function drawWall(t) {
-  cx.fillStyle = `rgb(${wall.map(Math.round)})`; cx.fillRect(0, 0, W, H);
-  if (sun > .01) {
-    const r = Math.min(H * .2, W * .42), sy = H + r * .25 + (1 - sun) * r * 1.6, R = Math.hypot(W, H) * 1.1;
-    cx.fillStyle = `rgba(240,96,44,${.6 * sun})`; cx.beginPath();
-    const spin = calm ? 0 : t * .025, n = 26;
-    for (let i = 0; i < n; i++) {
-      const a = spin + i / n * Math.PI * 2, b = a + Math.PI / n;
-      cx.moveTo(W / 2, sy); cx.lineTo(W / 2 + Math.cos(a) * R, sy + Math.sin(a) * R); cx.lineTo(W / 2 + Math.cos(b) * R, sy + Math.sin(b) * R);
-    }
-    cx.fill();
-    cx.fillStyle = '#ffbe2e'; cx.beginPath(); cx.arc(W / 2, sy, r, 0, 7); cx.fill();
+let now = 0;
+/* loose flakes of foil, shaken off when her name comes together */
+function drawFlecks(dt) {
+  cx.setTransform(D, 0, 0, D, 0, 0);
+  for (const f of flecks) {
+    f.y += f.v * dt; f.a += f.s * dt; if (f.y > H + 10) { f.y = -10; f.x = rnd(0, W); }
+    const c = Math.cos(f.a); if (f.y < 0) continue;
+    cx.fillStyle = c > .75 ? '#fff8d8' : c > 0 ? '#eebc55' : '#a86a1a';
+    cx.beginPath(); cx.ellipse(f.x + Math.sin(f.a * .5) * 14, f.y, f.r, f.r * Math.max(.12, Math.abs(c)), f.a * .3, 0, 7); cx.fill();
   }
-  const g = cx.createRadialGradient(W * .32, H * .2, 0, W * .32, H * .2, Math.max(W, H));
-  g.addColorStop(0, 'rgba(255,255,255,.13)'); g.addColorStop(.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(10,10,40,.26)');
-  cx.fillStyle = g; cx.fillRect(0, 0, W, H);
 }
 
 let padAway = 0;
@@ -254,26 +272,25 @@ function drawPad() {
   if (padAway >= 1) return;
   const { w, h, head } = pad;
   cx.save(); cx.translate(pad.x, pad.y + padAway * padAway * H * 1.2); cx.rotate(padAway * .5);
-  cx.fillStyle = 'rgba(10,10,40,.24)'; cx.fillRect(-w * .53 + w * .035, -head + w * .05, w * 1.06, head + h + w * .02);
-  /* the printed card it hangs from */
-  cx.fillStyle = RED; cx.fillRect(-w * .53, -head, w * 1.06, head + h + w * .03);
+  cx.save(); cx.shadowColor = 'rgba(10,0,10,.65)'; cx.shadowBlur = w * .16 * D; cx.shadowOffsetY = w * .07 * D; cx.shadowOffsetX = w * .03 * D;
+  cx.fillStyle = WINE; cx.fillRect(-w * .53, -head, w * 1.06, head + h + w * .03); cx.restore();
+  /* the lacquered card it hangs from */
+  const shine = calm ? .3 : (now * .16) % 2.4 - .6, gold = foil(cx, w, head, shine);
   cx.save(); cx.beginPath(); cx.rect(-w * .53, -head, w * 1.06, head); cx.clip();
-  cx.fillStyle = '#e9542b'; cx.beginPath();
-  for (let i = 0; i < 15; i++) {
-    const a = Math.PI + i / 15 * Math.PI, b = a + Math.PI / 30;
-    cx.moveTo(0, 0); cx.lineTo(Math.cos(a) * w, Math.sin(a) * w); cx.lineTo(Math.cos(b) * w, Math.sin(b) * w);
-  }
-  cx.fill(); cx.restore();
-  cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.font = `${w * .24}px Rozha, Georgia, serif`; cx.fillText('2026', 0, -head * .16);
-  cx.fillStyle = 'rgba(30,10,20,.5)'; cx.beginPath(); cx.arc(0, -head + w * .045, w * .021, 0, 7); cx.fill();
-  cx.fillStyle = '#e8e4da'; cx.beginPath(); cx.arc(0, -head + w * .04, w * .015, 0, 7); cx.fill();
+  cx.translate(-w / 2, 0); cx.strokeStyle = gold; cx.lineWidth = w * .004; cx.globalAlpha = .75; cx.beginPath();
+  for (let i = 1; i < 40; i++) { const a = Math.PI * (1 + i / 40); cx.moveTo(w / 2 + Math.cos(a) * w * .36, Math.sin(a) * w * .36 * .72); cx.lineTo(w / 2 + Math.cos(a) * w, Math.sin(a) * w); }
+  cx.stroke(); cx.restore();
+  cx.save(); cx.translate(-w / 2, -head); cx.fillStyle = foil(cx, w, head, shine); cx.textAlign = 'center';
+  cx.font = `${w * .235}px Rozha, Georgia, serif`; cx.fillText('2026', w / 2, head * .86); cx.restore();
+  cx.save(); cx.translate(-w * .53, -head); cx.strokeStyle = foil(cx, w * 1.06, h, shine); cx.lineWidth = w * .009; cx.strokeRect(0, 0, w * 1.06, head + h + w * .03); cx.restore();
+  cx.fillStyle = '#fff1bd'; cx.beginPath(); cx.arc(0, -head + w * .045, w * .016, 0, 7); cx.fill();
   /* the pages still left, seen as thickness */
   const under = phase === 'tearing' ? day + 1 : day, remain = Math.ceil((DAYS - 1 - under) / 60);
-  for (let k = remain; k > 0; k--) { cx.fillStyle = k % 2 ? '#d9d5ca' : '#f1eee6'; cx.fillRect(-w / 2, 0, w, h + k * 1.6); }
+  for (let k = remain; k > 0; k--) { cx.fillStyle = k % 2 ? '#b87820' : '#f6d27c'; cx.fillRect(-w / 2, 0, w, h + k * 1.6); }
   if (under < DAYS) {
     if (lift > .004 && under + 1 <= DAYS - 1 && phase !== 'flurry') {
       cx.drawImage(page(under + 1), -w / 2, 0, w, h);
-      cx.fillStyle = `rgba(29,37,71,${.22 * (1 - lift)})`; cx.fillRect(-w / 2, 0, w, h);
+      cx.fillStyle = `rgba(20,0,16,${.4 * (1 - lift)})`; cx.fillRect(-w / 2, 0, w, h);
     }
     if (under + 1 <= DAYS - 1 || lift <= .004 || phase !== 'tearing') sheet(page(under), phase === 'tearing' ? 0 : lift, sway, w, h);
   }
@@ -282,7 +299,7 @@ function drawPad() {
 
 function frame(ms) {
   raf = requestAnimationFrame(frame);
-  const t = ms / 1000, dt = Math.min(.033, t - last || .016); last = t;
+  const t = ms / 1000, dt = Math.min(.033, t - last || .016); last = t; now = t;
 
   if (phase === 'ready' && !dragging) {
     idle += dt;
@@ -304,24 +321,30 @@ function frame(ms) {
       $('spoken').textContent = `${dateOf(day).getDate()} ${MONTHS[dateOf(day).getMonth()]}: ${noteAt.get(day)}`;
     }
   }
-  const want = sunTo ? SUNRISE : WALLS[Math.min(WALLS.length - 1, Math.round(stop * (WALLS.length - 1) / (stops.length - 1)))];
-  for (let c = 0; c < 3; c++) wall[c] += (want[c] - wall[c]) * Math.min(1, dt * 2.2);
-  sun += (sunTo - sun) * Math.min(1, dt * 1.3);
+  const over = phase === 'naming' || phase === 'named' || phase === 'leaving';
+  const want = over ? Silk.RUBY : Silk.YEAR[Math.min(5, Math.round(stop * 5 / (stops.length - 1)))];
+  Silk.draw(calm ? 3 : t, want, Math.min(1, dt * 1.8));
+  if (phase === 'ready' && !calm) paint(page(day), day, (now * .16) % 2.4 - .6);
   if (phase === 'naming') {
     nameT += dt; padAway = calm ? 1 : clamp(nameT / .9, 0, 1);
     if (nameT > (calm ? .2 : 6)) { phase = 'named'; $('named').hidden = false; }
+    if (!calm && nameT > 4.4 && !flecks.length) flecks = Array.from({ length: 70 }, () => ({ x: rnd(0, W), y: rnd(-H, 0), v: rnd(28, 80), a: rnd(0, 6), s: rnd(1.5, 5), r: rnd(1.2, 3.4) }));
   } else if (phase === 'named') nameT += dt;
 
   cx.setTransform(D, 0, 0, D, 0, 0);
-  drawWall(t); 
+  cx.clearRect(0, 0, W, H);
   for (const l of leaves) moveLeaf(l, dt, t);
   for (const l of leaves) if (l.mode === 'rest') drawLeaf(l);
   cx.setTransform(D, 0, 0, D, 0, 0); drawPad();
   if (loose) {
     cx.save(); cx.translate(loose.x, loose.y); cx.rotate(loose.rot); sheet(loose.img, loose.lift, loose.sway, pad.w, pad.h); cx.restore();
   }
+  if (flecks.length) drawFlecks(dt);
   for (const l of leaves) if (l.mode !== 'rest') drawLeaf(l);
 }
+/* once the letter is open only the silk keeps moving, at half the frame rate */
+let odd = false;
+function rest(ms) { if (!calm) requestAnimationFrame(rest); if (odd = !odd) Silk.draw(calm ? 3 : ms / 1000, Silk.RUBY, .1); }
 
 /* ---------- tearing ---------- */
 function tear(vx = rnd(-60, 60)) {
@@ -337,7 +360,7 @@ function tear(vx = rnd(-60, 60)) {
   } else finish();
 }
 function finish() {
-  phase = 'naming'; nameT = calm ? 0 : -1.1; sunTo = 1; $('pull').hidden = true;
+  phase = 'naming'; nameT = calm ? 0 : -1.1; $('pull').hidden = true;
   leaves.sort((a, b) => a.i - b.i);
   leaves.forEach((l, k) => {
     Object.assign(l, { mode: 'form', k, fx: l.x, fy: Math.min(l.y, H + 40), fr: l.rot % 6.283, fs: l.size, side: k % 2 ? 1 : -1, lean: rnd(-.09, .09) });
@@ -376,10 +399,10 @@ $('named-go').addEventListener('click', () => {
   leaves.forEach(l => Object.assign(l, { mode: 'out', age: -Math.random() * .35, vx: rnd(-1, 1) * W * .3, vy: 0, vr: rnd(-4, 4), vf: rnd(3, 8) }));
   setTimeout(() => {
     document.body.classList.add('open'); $('after').hidden = false; $('stage').classList.add('gone');
-    document.querySelector('meta[name=theme-color]').content = '#f7c6c8';
+    document.querySelector('meta[name=theme-color]').content = '#5a0420';
     scrollTo(0, 0); $('letter').focus({ preventScroll: true });
     [261.63, 392, 523.25, 659.25].forEach((f, i) => note(f, i * .09, .1));
-    setTimeout(() => { cancelAnimationFrame(raf); phase = 'done'; $('stage').hidden = true; }, 1000);
+    setTimeout(() => { cancelAnimationFrame(raf); phase = 'done'; $('stage').hidden = true; requestAnimationFrame(rest); }, 1000);
   }, calm ? 0 : 950);
 });
 
@@ -404,7 +427,7 @@ function promise(key) {
 }
 MONTHS.forEach((name, m) => {
   const box = document.createElement('div'), h = document.createElement('h3'), grid = document.createElement('div');
-  box.className = 'm'; h.textContent = name;
+  box.className = 'm'; box.style.setProperty('--paper-m', PAPERS[m]); h.textContent = name;
   const n = new Date(2027, m + 1, 0).getDate();
   for (let d = 1; d <= n; d++) {
     const b = document.createElement('button'), wd = new Date(2027, m, d).getDay();
@@ -415,7 +438,7 @@ MONTHS.forEach((name, m) => {
       wake(); paper(.22, .7, 2900); b.classList.add('seen');
       const [mo, nu, we] = $('leaf-date').children;
       mo.textContent = name; nu.textContent = d; we.textContent = WEEK[wd];
-      $('leaf-text').textContent = promise(m + '-' + d); $('leaf').showModal();
+      $('leaf-text').textContent = promise(m + '-' + d); $('leaf').style.setProperty('--paper-m', PAPERS[m]); $('leaf').showModal();
     };
     b.onkeydown = e => {
       const to = { ArrowRight: d, ArrowLeft: d - 2, ArrowDown: d + 6, ArrowUp: d - 8 }[e.key];
@@ -434,7 +457,7 @@ $('sound').onclick = () => {
 };
 
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-addEventListener('resize', () => { if (phase !== 'done') layout(); });
+addEventListener('resize', () => { if (phase !== 'done') layout(); else { Silk.size(); if (calm) { odd = false; rest(0); } } });
 const fonts = document.fonts ? Promise.all(['40px Rozha', '20px Kalam', '20px Hind'].map(f => document.fonts.load(f))) : Promise.resolve();
 Promise.race([fonts.catch(() => {}), new Promise(r => setTimeout(r, 2500))]).then(() => {
   layout(); raf = requestAnimationFrame(frame);
