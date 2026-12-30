@@ -13,7 +13,7 @@ const NOTE = {
      "icon" is the little gold drawing: heart, text, reply, voice, sketch, cake, gift, grill or clock.
      "golden: true" turns the whole page to gold. */
   pages: [
-    { date: "10-15", icon: "cake",   text: "Your birthday. This is where my year really starts." },
+    { date: "10-16", icon: "cake",   text: "Your birthday. This is where my year really starts." },
     { date: "06-29", icon: "text",   text: "The first time I texted you." },
     { date: "07-03", icon: "reply",  text: "You replied. Four days. Yes, I counted." },
     { date: "08-17", icon: "voice",  text: "The first day we ever spoke." },
@@ -62,7 +62,7 @@ const NOTE = {
     "07-03": "One year since you replied. Best four-day wait of my life.",
     "08-17": "One year since the first time we spoke.",
     "09-15": "One year since I first sketched you. I owe you a new one.",
-    "10-15": "Your birthday, Miss Pretty.",
+    "10-16": "Your birthday, Miss Pretty.",
     "10-17": "One year since the golden day. The day I met you.",
     "10-20": "One year since the barbecue. Same place?"
   },
