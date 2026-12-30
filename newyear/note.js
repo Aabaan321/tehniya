@@ -5,34 +5,40 @@ const NOTE = {
   /* Her real name: this is what the gold pages spell. */
   name: "Tehniya",
 
-  /* How the letter greets her. */
-  greeting: "Miss Pretty,",
-
   /* Shown above the calendar when she opens the page. */
   opening: "Miss Pretty, tear the page off.",
 
-  /* The handwritten notes on the calendar. She stops at each of these dates.
-     Keep the first on 01-01 and the last on 12-31. */
-  days: [
-    { date: "01-01", text: "Page one. I had no idea how good this one would get." },
-    { date: "03-18", text: "Nothing special on the calendar today. Then there was you." },
-    { date: "06-05", text: "Missed you." },
-    { date: "08-22", text: "Missed you, Miss Pretty. (Yes, again.)" },
-    { date: "10-30", text: "At this point I should just print it on every page." },
-    { date: "12-31", text: "Last page. The best part of this whole year is reading it right now." }
+  /* The six pages she tears off. "big" is the gold lettering, "text" is the handwriting under it. */
+  pages: [
+    { big: "This year", text: "was good because of you." },
+    { big: "Every day", text: "I missed you." },
+    { big: "Every hour", text: "still missing you." },
+    { big: "Every minute", text: "yes, that one too." },
+    { big: "Every second", text: "I miss you every second of it." },
+    { big: "New Year", text: "I wish I was there with you for it." }
   ],
 
   /* Shown under her name once the pages have spelled it. */
-  nameLine: "I put all 365 days back together, and this is what they said.",
-  nameButton: "There's one more page",
+  nameLine: "Every page of this year, and they all say the same thing.",
+  nameButton: "Count down with me",
+
+  /* The countdown. She holds the gold button while it runs. */
+  holdLine: "I wish I was over there. So hold on here, and we'll go into the new year together.",
+  holdButton: "Hold",
+  holdOn: "Got you. Don't let go.",
+  holdLost: "Come back, we're not there yet.",
+  midnight: "Happy\nNew Year,\nMiss Pretty",
+  letterButton: "Read your letter",
 
   /* The letter. One line in quotes = one paragraph. */
+  greeting: "Miss Pretty,",
   letter: [
     "Happy New Year.",
-    "I miss you. A lot, actually. Mostly at small moments, when something happens and you're the person I want to tell.",
-    "If someone asked me for the best part of this year, I wouldn't name a place or a day. I'd say you. You made it better just by being in it, and I'm writing that down here so you can't argue with it.",
+    "This year was good because of you. I could dress that up, but that's really all it is. You were in it, so it was good.",
+    "And I miss you. Not now and then. Every second of it.",
+    "I wish I was there for New Year. Over there, right next to you, not on the other side of a screen. I'd have liked yours to be the first face I saw this year.",
     "I hope this new one is gentle with you. I hope it gives you the things you've quietly stopped asking for. And I hope I get to be around for a lot of it.",
-    "Tehniya, you're the most special person I know. That was true on the first page, and it's true on this one."
+    "Tehniya, you're the most special person I know. The year can change. That won't."
   ],
   signOff: "Yours, and missing you",
 
@@ -56,5 +62,5 @@ const NOTE = {
     "Send you a song and wait for the verdict."
   ],
 
-  closing: "Happy New Year,\nMiss Pretty."
+  closing: "Wish I was there,\nMiss Pretty."
 };
