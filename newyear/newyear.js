@@ -28,7 +28,8 @@ let day = stops[0].i, stop = 0;
 let lift = 0, sway = 0, dragging = null, idle = 0;
 let flecks = [];
 let swing = calm ? 0 : .34, swingV = 0, hung = calm ? 1 : 0;       /* the calendar on its nail */
-let holding = false, count = 10, spin = 0, flash = 0, midT = 0;     /* the countdown */
+const FROM = 5;
+let counting = 0, count = FROM, spin = 0, flash = 0, midT = 0;     /* the countdown */
 let motes = [], since = 0;                                          /* embers and glitter that suit the day */
 let sparks = [], rockets = [], nextRocket = 0;
 let leaves = [], loose = null, flurry = null, nameT = 0, last = 0, raf = 0;
@@ -39,7 +40,7 @@ function wake() {
   if (!ac) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
-    ac = new AC(); out = ac.createGain(); out.gain.value = on ? .5 : 0; out.connect(ac.destination);
+    ac = new AC(); out = ac.createGain(); out.gain.value = on ? .8 : 0; out.connect(ac.destination); tuneUp();
   }
   if (ac.state === 'suspended') ac.resume();
 }
@@ -52,7 +53,7 @@ function paper(len, vol, freq, at = 0) {
     d[i] = (Math.random() * 2 - 1) * grit * Math.sin(Math.PI * Math.min(1, i / n * 1.02)) ;
   }
   const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-  s.buffer = b; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = .7; g.gain.value = vol;
+  s.buffer = b; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = .7; g.gain.value = vol * .5;
   s.connect(f).connect(g).connect(out); s.start(ac.currentTime + at);
 }
 function note(freq, at = 0, vol = .16) {
@@ -78,20 +79,53 @@ function boom(vol) {
   const n = Math.floor(ac.sampleRate * 1.1), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
   for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 5);
   const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-  s.buffer = b; f.type = 'lowpass'; f.frequency.value = rnd(260, 520); g.gain.value = vol; s.connect(f).connect(g).connect(out); s.start();
+  s.buffer = b; f.type = 'lowpass'; f.frequency.value = rnd(260, 520); g.gain.value = vol * .4; s.connect(f).connect(g).connect(out); s.start();
 }
-/* Auld Lang Syne on a music box: [semitones from F4, beats] */
-const TUNE = [[-5,1],[0,1.5],[0,.5],[0,1],[4,1],[2,1.5],[0,.5],[2,1],[4,1],[0,1.5],[0,.5],[4,1],[7,1],[9,3],[9,1],
-  [7,1.5],[4,.5],[4,1],[0,1],[2,1.5],[0,.5],[2,1],[4,1],[0,1.5],[-3,.5],[-3,1],[-5,1],[0,3]];
-const BASS = [[1,-12],[5,-17],[9,-12],[13,-7],[17,-12],[21,-17],[25,-10],[27,-17],[29,-12]];
-function musicBox(at) {
-  const beat = .74, hz = st => 349.23 * Math.pow(2, st / 12), loop = 33 * beat;
-  for (let k = 0; k < 3; k++) {
-    let b = 0;
-    for (const [st, len] of TUNE) { note(hz(st + 12), at + k * loop + b * beat, .1); b += len; }
-    for (const [when, st] of BASS) [0, 7, 12].forEach((up, j) => note(hz(st + up), at + k * loop + (when + j * .66) * beat, .045));
+/* ---------- the music: "story" loops gently, "midnight" holds five seconds of build-up and then the new year ---------- */
+const TRACKS = { story: 'newyear/music/story.mp3', midnight: 'newyear/music/midnight.mp3' };
+const LOOP = 53.3333, FINALE = 71;
+const files = {}, tunes = {};
+for (const k in TRACKS) files[k] = fetch(TRACKS[k]).then(f => f.ok ? f.arrayBuffer() : Promise.reject(f.status)).catch(() => null);
+let bed = null, bedAt = 0, bedTimer = 0, tuned = false;
+async function tuneUp() {
+  if (tuned) return; tuned = true;
+  for (const k in TRACKS) {
+    const data = await files[k]; if (!data) continue;
+    try { tunes[k] = await new Promise((yes, no) => ac.decodeAudioData(data, yes, no)); } catch (e) { continue; }
+    if (k === 'story' && !counting && phase !== 'midnight') startBed(.1, .5, 1.5);
   }
 }
+/* each pass of the loop overlaps the last by a second, so the join cannot be heard */
+function startBed(delay, level, fade) {
+  if (!tunes.story) return;
+  stopBed(.5);
+  const g = ac.createGain(); g.connect(out); bed = g; bedAt = ac.currentTime + delay;
+  g.gain.setValueAtTime(.0001, bedAt); g.gain.linearRampToValueAtTime(level, bedAt + fade);
+  let pass = 0;
+  const lay = () => {
+    while (bed === g && bedAt + pass * LOOP < ac.currentTime + 20) {
+      const s = ac.createBufferSource(), f = ac.createGain(), t = bedAt + pass * LOOP;
+      s.buffer = tunes.story; s.connect(f).connect(g);
+      f.gain.setValueAtTime(pass ? 0 : 1, t); f.gain.linearRampToValueAtTime(1, t + 1);
+      f.gain.setValueAtTime(1, t + LOOP); f.gain.linearRampToValueAtTime(0, t + LOOP + 1);
+      s.start(t); s.stop(t + LOOP + 1.1); pass++;
+    }
+  };
+  lay(); clearInterval(bedTimer); bedTimer = setInterval(lay, 5000);
+}
+function stopBed(fade) {
+  if (!bed) return;
+  const g = bed, t = ac.currentTime; bed = null; clearInterval(bedTimer);
+  if (g.gain.cancelAndHoldAtTime) g.gain.cancelAndHoldAtTime(t); else { const v = g.gain.value; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(v, t); }
+  g.gain.linearRampToValueAtTime(0, t + fade); setTimeout(() => g.disconnect(), fade * 1000 + 200);
+}
+function playMidnight() {
+  if (!ac || !tunes.midnight) return;
+  const s = ac.createBufferSource(), g = ac.createGain(); g.gain.value = .85;
+  s.buffer = tunes.midnight; s.connect(g).connect(out); s.start();
+  stopBed(1.4); startBedAfter = setTimeout(() => startBed(0, .36, 4), FINALE * 1000);
+}
+let startBedAfter = 0;
 
 /* ---------- drawing paper ---------- */
 function canvas(w, h) { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; }
@@ -279,7 +313,7 @@ function moveLeaf(l, dt, t) {
     l.size = mix(l.fs, pad.w * .92, e * e); l.rot = l.fr * (1 - e); l.flip = l.ff * (1 - e);
   } else if (l.mode === 'orbit') {
     /* rings of gold around the countdown, closing in and speeding up */
-    const o = ring(), k = calm ? 1 : clamp(l.age += dt / 1.6, 0, 1), e = inOut(k), near = 1 - (1 - count / 10) * .3;
+    const o = ring(), k = calm ? 1 : clamp(l.age += dt / 1.6, 0, 1), e = inOut(k), near = 1 - (1 - count / FROM) * .32;
     const a = l.a + spin * l.w, rad = o.r * l.rad * near, x = o.x + Math.cos(a) * rad, y = o.y + Math.sin(a) * rad;
     l.x = mix(l.fx, x, e); l.y = mix(l.fy, y, e); l.size = mix(l.fs, l.to, e);
     l.rot = mix(l.fr, a + 1.57, e); l.flip = Math.PI + Math.sin(a * 3 + t * 2) * .7 * e;
@@ -356,15 +390,15 @@ function burst(x, y, kind, power = 1) {
     const a = i / n * Math.PI * 2; let vx, vy;
     if (kind === 'heart') { const h = Math.sin(a); vx = 16 * h * h * h / 16 * v * .62; vy = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 16 * v * .62; }
     else { const s = kind === 'ring' ? .8 : Math.sqrt(Math.random()); vx = Math.cos(a) * s * v; vy = Math.sin(a) * s * v; }
-    sparks.push({ x, y, px: x, py: y, vx, vy, t: 0, life: rnd(1.3, 2.2) * (kind === 'willow' ? 1.5 : 1), hot, col: kind === 'heart' ? '#ff5a8f' : kind === 'willow' ? '#ffbe4d' : col, drag: kind === 'willow' ? 1.5 : 2, g: kind === 'willow' ? .3 : .13 });
+    sparks.push({ x, y, px: x, py: y, vx, vy, t: 0, life: rnd(1.3, 2.2) * (kind === 'willow' ? 1.5 : 1), hot, col: kind === 'heart' ? '#ff5a8f' : kind === 'willow' ? '#ffbe4d' : col, pop: kind === 'crackle' && i % 2 === 0, drag: kind === 'willow' ? 1.5 : 2, g: kind === 'willow' ? .3 : .13 });
   }
   flash = Math.max(flash, .22); boom(.55 * power);
 }
 function fireworks(dt) {
   midT += dt; nextRocket -= dt;
   if (nextRocket <= 0) {
-    const early = midT < 7; nextRocket = early ? rnd(.28, .6) : rnd(1.1, 2.2);
-    for (let n = early ? 2 : 1; n--;) rockets.push({ x: rnd(W * .12, W * .88), y: H + 5, to: rnd(H * .1, H * .42), vy: -H * rnd(.95, 1.2), kind: ['ball','ball','ring','willow','heart'][Math.floor(Math.random() * 5)] });
+    const early = midT < 7; nextRocket = early ? rnd(.22, .48) : rnd(.8, 1.7);
+    for (let n = early ? 2 : 1; n--;) rockets.push({ x: rnd(W * .12, W * .88), y: H + 5, to: rnd(H * .1, H * .42), vy: -H * rnd(.95, 1.2), kind: ['ball','ball','ring','willow','heart','crackle'][Math.floor(Math.random() * 6)] });
   }
   cx.setTransform(D, 0, 0, D, 0, 0); cx.globalCompositeOperation = 'lighter'; cx.lineCap = 'round';
   rockets = rockets.filter(k => {
@@ -374,8 +408,14 @@ function fireworks(dt) {
   });
   /* a slow phone gets fewer sparks, not a slower show */
   if (sparks.length > 1500) sparks.splice(0, sparks.length - 1500);
+  const fresh = [];
   sparks = sparks.filter(p => {
-    p.t += dt; if (p.t > p.life) return false;
+    p.t += dt;
+    if (p.t > p.life) {
+      /* some shells break a second time into tiny gold stars */
+      if (p.pop) for (let i = 0; i < 5; i++) { const a = rnd(0, 6.283), v = rnd(30, 110); fresh.push({ x: p.x, y: p.y, px: p.x, py: p.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: rnd(.25, .6), hot: '#fff', col: '#ffd76a', drag: 3, g: .1 }); }
+      return false;
+    }
     p.vx *= 1 - p.drag * dt; p.vy = p.vy * (1 - p.drag * dt) + H * p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt;
     p.px += (p.x - p.px) * Math.min(1, dt * 5); p.py += (p.y - p.py) * Math.min(1, dt * 5);
     const k = p.t / p.life, a = (1 - k) * (k > .6 ? rnd(.35, 1) : 1);
@@ -383,6 +423,7 @@ function fireworks(dt) {
     cx.globalAlpha = a; cx.fillStyle = p.hot; cx.beginPath(); cx.arc(p.x, p.y, 2.1 * (1 - k * .5), 0, 7); cx.fill();
     return true;
   });
+  sparks.push(...fresh);
   cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over';
 }
 
@@ -444,7 +485,7 @@ function frame(ms) {
     while (day > to) { day--; restore(day); if (day % 3 === 0) paper(.06, .2, rnd(3200, 5200)); }
     if (k >= 1) {
       flurry = null; lift = sway = 0; idle = 0; since = 0; phase = 'ready'; $('opening').style.opacity = 0;
-      if (stops[stop].golden) { flash = calm ? 0 : .9; [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, n) => note(f, n * .11, .12)); }
+      if (stops[stop].golden) { flash = calm ? 0 : .9; [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, n) => note(f, n * .11, .08)); }
       $('spoken').textContent = `${dateOf(day).getDate()} ${MONTHS[dateOf(day).getMonth()]}: ${stops[stop].text}`;
     }
   }
@@ -458,9 +499,9 @@ function frame(ms) {
     if (!calm && nameT > 4.4 && !flecks.length) flecks = Array.from({ length: 70 }, () => ({ x: rnd(0, W), y: rnd(-H, 0), v: rnd(28, 80), a: rnd(0, 6), s: rnd(1.5, 5), r: rnd(1.2, 3.4) }));
   } else if (phase === 'named') nameT += dt;
   if (phase === 'hold') {
-    spin += dt * (.25 + (holding ? .5 + (10 - count) * .24 : 0));
-    if (holding) {
-      const was = Math.ceil(count); count = Math.max(0, count - real);
+    spin += dt * (.3 + (counting ? .8 + (FROM - count) * .75 : 0));
+    if (counting) {
+      const was = Math.ceil(count); count = Math.max(0, FROM - (performance.now() - counting) / 1000);
       if (Math.ceil(count) !== was) tick();
       if (count <= 0) midnight();
     }
@@ -470,7 +511,7 @@ function frame(ms) {
   cx.clearRect(0, 0, W, H);
   const o = ring();
   if (phase === 'naming' || phase === 'named') glow(W / 2, H * .33, Math.max(W * .7, 320), clamp((nameT - 1) / 4, 0, 1) * .34);
-  if (phase === 'hold') glow(o.x, o.y, o.r * (1.3 + (10 - count) * .07), .16 + (10 - count) * .06);
+  if (phase === 'hold') glow(o.x, o.y, o.r * (1.3 + (FROM - count) * .16), .16 + (FROM - count) * .13);
   for (const l of leaves) moveLeaf(l, dt, t);
   if (leaves.some(l => l.mode === 'back' && l.age >= 1)) leaves = leaves.filter(l => l.mode !== 'back' || l.age < 1);
   drawMotes(dt);
@@ -511,7 +552,7 @@ function finish() {
     Object.assign(l, { mode: 'form', k, fx: l.x, fy: Math.min(l.y, H + 40), fr: l.rot % 6.283, fs: l.size, side: k % 2 ? 1 : -1, lean: rnd(-.05, .05) });
     l.delay = calm ? 0 : targets[k].li * .5 + rnd(0, .55);
   });
-  if (!calm) [261.63, 329.63, 392, 440, 523.25, 587.33, 783.99].forEach((f, i) => note(f, 1.1 + i * .5 + 1.5));
+  if (!calm) [261.63, 329.63, 392, 440, 523.25, 587.33, 783.99].forEach((f, i) => note(f, 1.1 + i * .5 + 1.5, .06));
   if (!calm) for (let i = 0; i < 34; i++) paper(.09, .13, rnd(1800, 3800), 1.1 + i * .13);
 }
 const pull = $('pull');
@@ -540,41 +581,19 @@ pull.addEventListener('click', e => { if (e.detail === 0 && performance.now() - 
 /* ---------- the letter and the new year ---------- */
 $('named-go').addEventListener('click', () => {
   if (phase !== 'named') return;
-  phase = 'hold'; $('named').hidden = true; $('hold').hidden = false; $('count').hidden = false; paper(.8, .4, 2400);
+  phase = 'hold'; $('named').hidden = true; $('count-line').hidden = false; $('count').hidden = false; paper(.8, .4, 2400);
   leaves.forEach((l, k) => {
     const band = k % 3;
     Object.assign(l, { mode: 'orbit', age: -(k / DAYS) * .5, a: Math.floor(k / 3) / Math.ceil(DAYS / 3) * Math.PI * 2 + band * .5, rad: .79 + band * .095, w: (band % 2 ? -1 : 1) * (1 - band * .12), to: ring().r * .088, fx: l.x, fy: l.y, fr: l.rot, fs: l.size });
   });
-  $('hold-go').focus({ preventScroll: true });
+  setTimeout(() => { counting = performance.now(); playMidnight(); beat(); }, 1500);
 });
-const holdGo = $('hold-go');
-function grab() {
-  if (phase !== 'hold' || holding) return;
-  wake(); holding = true; holdGo.classList.add('on'); $('hold-line').textContent = NOTE.holdOn; thump(); thump(.2, .3);
-}
-function letGo() {
-  if (!holding || phase !== 'hold') return;
-  holding = false; holdGo.classList.remove('on'); $('hold-line').textContent = NOTE.holdLost;
-}
-function tick() {
-  const n = Math.ceil(count); if (!n) return;
-  const c = $('count'); c.textContent = n; c.classList.remove('beat'); void c.offsetWidth; c.classList.add('beat');
-  thump(0, .7); thump(.22, .4); note(523.25 * Math.pow(2, (10 - n) / 12), 0, .07);
-  if (navigator.vibrate) navigator.vibrate([18, 160, 12]);
-}
-holdGo.addEventListener('pointerdown', e => { e.preventDefault(); holdGo.setPointerCapture(e.pointerId); grab(); });
-for (const e of ['pointerup', 'pointercancel']) holdGo.addEventListener(e, letGo);
-holdGo.addEventListener('contextmenu', e => e.preventDefault());
-let keyed = false;
-holdGo.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); keyed = true; grab(); } });
-holdGo.addEventListener('keyup', e => { if (keyed) { e.preventDefault(); keyed = false; letGo(); } });
-holdGo.addEventListener('blur', letGo);
-/* a screen reader's click has no hold, so one press runs the whole countdown */
-holdGo.addEventListener('click', e => { if (e.detail === 0) grab(); });
+function beat() { const c = $('count'); c.classList.remove('beat'); void c.offsetWidth; c.classList.add('beat'); thump(0, .6); thump(.22, .35); if (navigator.vibrate) navigator.vibrate([18, 160, 12]); }
+function tick() { const n = Math.ceil(count); if (n) { $('count').textContent = n; beat(); } }
 
 function midnight() {
-  phase = 'midnight'; holding = false; flash = calm ? 0 : 1.5; midT = 0; nextRocket = .5;
-  $('hold').hidden = true; $('count').hidden = true; $('midnight').hidden = false;
+  phase = 'midnight'; counting = 0; flash = calm ? 0 : 1.5; midT = 0; nextRocket = .5;
+  $('count-line').hidden = true; $('count').hidden = true; $('midnight').hidden = false;
   if (navigator.vibrate) navigator.vibrate(220);
   const o = ring();
   if (calm) leaves = [];
@@ -583,8 +602,8 @@ function midnight() {
     Object.assign(l, { mode: 'blast', vx: Math.cos(a) * v, vy: Math.sin(a) * v, vr: rnd(-6, 6), vf: rnd(5, 13), size: Math.max(l.size, 13) });
   }
   if (!calm) { burst(o.x, o.y, 'heart', 1.25); burst(o.x, o.y, 'ring', 1.5); }
-  boom(1); [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => note(f, i * .07, .16)); musicBox(1.6);
-  setTimeout(() => { $('midnight-go').classList.add('in'); }, calm ? 0 : 3600);
+  boom(1);
+  setTimeout(() => { $('midnight-go').classList.add('in'); }, calm ? 0 : 3200);
 }
 $('midnight-go').addEventListener('click', () => {
   if (phase !== 'midnight') return;
@@ -594,11 +613,28 @@ $('midnight-go').addEventListener('click', () => {
   scrollTo(0, 0); $('letter').focus({ preventScroll: true }); inkIn(); ticking(); setInterval(ticking, 1000);
   setTimeout(() => { cancelAnimationFrame(raf); phase = 'done'; $('stage').hidden = true; requestAnimationFrame(rest); }, 1000);
 });
+/* a second, shorter show over the page when she reaches the big words */
+function encore() {
+  if (calm || phase !== 'done') return;
+  const stage = $('stage'); stage.hidden = false; stage.classList.remove('gone'); stage.classList.add('encore');
+  W = innerWidth; H = innerHeight; cv.width = W * D; cv.height = H * D;
+  sparks = []; rockets = []; midT = 0; nextRocket = 0; flash = .5; let was = performance.now(), on = 0;
+  burst(W / 2, H * .32, 'heart', 1.2);
+  const go = ms => {
+    const dt = clamp((ms - was) / 1000, 0, .033); was = ms; on += dt;
+    cx.setTransform(D, 0, 0, D, 0, 0); cx.clearRect(0, 0, W, H);
+    if (on > 6) nextRocket = 9;
+    fireworks(dt);
+    if (flash > .01) { cx.setTransform(D, 0, 0, D, 0, 0); glow(W / 2, H * .4, Math.max(W, H), Math.min(1, flash), '255,200,130'); flash *= Math.exp(-dt * 2.6); }
+    if (on < 9) requestAnimationFrame(go); else { stage.hidden = true; stage.classList.remove('encore'); stage.classList.add('gone'); }
+  };
+  requestAnimationFrame(go);
+}
 /* the handwriting is inked in, a paragraph at a time, as she reaches it */
 function inkIn() {
   const all = [...$('letter-body').children];
   if (calm || !('IntersectionObserver' in window)) return;
-  const big = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { big.unobserve(e.target); e.target.classList.add('here'); } }), { threshold: .45 });
+  const big = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { big.unobserve(e.target); e.target.classList.add('here'); if (e.target.id === 'everything') setTimeout(encore, 1700); } }), { threshold: .45 });
   document.querySelectorAll('#since, #everything').forEach(x => { x.classList.add('soon'); big.observe(x); });
   all.forEach(p => p.classList.add('wet'));
   let free = performance.now() + 900;
@@ -616,8 +652,7 @@ $('opening').textContent = NOTE.opening;
 $('named-name').textContent = NOTE.name;
 $('named-line').textContent = NOTE.nameLine.replace('{days}', DAYS);
 $('named-go').textContent = NOTE.nameButton;
-$('hold-line').textContent = NOTE.holdLine;
-holdGo.textContent = NOTE.holdButton;
+$('count-line').textContent = NOTE.countLine;
 $('midnight-line').textContent = NOTE.midnight;
 $('midnight-go').textContent = NOTE.letterButton;
 $('letter-body').append(para(NOTE.greeting, 'hello'), ...NOTE.letter.map(t => para(t)), para(NOTE.signOff, 'bye'));
@@ -680,10 +715,12 @@ $('leaf-close').onclick = () => $('leaf').close();
 $('leaf').addEventListener('click', e => { if (e.target === $('leaf')) $('leaf').close(); });
 $('again').onclick = () => { scrollTo(0, 0); location.reload(); };
 $('sound').onclick = () => {
-  on = !on; wake(); if (out) out.gain.value = on ? .5 : 0;
+  on = !on; wake(); if (out) out.gain.value = on ? .8 : 0;
   $('sound').textContent = on ? 'Sound on' : 'Sound off'; $('sound').setAttribute('aria-pressed', on);
 };
 
+/* the music stops when she leaves the page and picks up when she comes back */
+document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 addEventListener('pointermove', e => { if (!calm) Silk.touch(e.clientX, e.clientY); }, { passive: true });
 addEventListener('pointerdown', e => { if (!calm) Silk.touch(e.clientX, e.clientY); }, { passive: true });

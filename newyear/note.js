@@ -28,11 +28,8 @@ const NOTE = {
   nameLine: "{days} pages. One for every day since I first texted you.",
   nameButton: "Count down with me",
 
-  /* The countdown. She holds the gold button while it runs. */
-  holdLine: "I wish I was over there. So hold on here, and we'll go into the new year together.",
-  holdButton: "Hold",
-  holdOn: "Got you. Don't let go.",
-  holdLost: "Come back, we're not there yet.",
+  /* Shown under the countdown, which runs by itself after that one tap. */
+  countLine: "I wish I was over there. So let's go into the new year together.",
   midnight: "Happy\nNew Year,\nMiss Pretty",
   letterButton: "Read your letter",
 
