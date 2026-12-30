@@ -37,13 +37,10 @@ const NOTE = {
   greeting: "Miss Pretty,",
   letter: [
     "Happy New Year.",
-    "My year didn't start in January. It started in October, with your birthday.",
-    "Before that it was only little things. A text in June, and four days of waiting for you to reply. The first time we spoke, in August. A sketch I made of you in September, a whole month before I met you. That should tell you something.",
-    "And then the 17th. That one was golden. I finally met you, I gave you your birthday gift, and I completely lost it. I still remember it. Three days later you were at my house for the barbecue.",
-    "This year was good because of you. It's really that simple.",
-    "And I miss you. Every second of it. I wish I was there for New Year, right next to you, and not on the other side of a screen.",
-    "I hope this new one is gentle with you. I hope it gives you the things you've quietly stopped asking for. And I hope I get to be around for all of it.",
-    "Tehniya, you are very, very, very special to me. You're one of the most important people in my life, and I wanted you to start the year knowing it."
+    "This year was good because of you, and I miss you every second of it.",
+    "I still think about the 17th of October. I finally met you, and I completely lost it.",
+    "I wish I was there for New Year, right next to you.",
+    "Tehniya, you are very, very, very special to me, and one of the most important people in my life."
   ],
   signOff: "Yours, and missing you",
 
