@@ -4,13 +4,15 @@
 const Silk = (() => {
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
   const cloth = (...c) => c.flatMap(rgb);
-  const YEAR = [
-    cloth('#01161c', '#006a75', '#4ff5d2'),   /* peacock */
-    cloth('#02160c', '#04703f', '#d3f25e'),   /* emerald */
-    cloth('#2a0220', '#b8086c', '#ff9a45'),   /* fuchsia */
-    cloth('#0d0438', '#401bc4', '#ff66c8'),   /* violet  */
-    cloth('#280800', '#b83c04', '#ffd765'),   /* copper  */
-    cloth('#17021f', '#620e7a', '#ff6f9d')    /* orchid  */
+  const YEAR = [                              /* one for each page she stops on */
+    cloth('#2d0212', '#cf1f55', '#ffcb8a'),   /* rose     */
+    cloth('#01161c', '#006a75', '#4ff5d2'),   /* peacock  */
+    cloth('#02160c', '#04703f', '#d3f25e'),   /* emerald  */
+    cloth('#0d0438', '#401bc4', '#ff66c8'),   /* violet   */
+    cloth('#01103a', '#0752c4', '#7fe3ff'),   /* sapphire */
+    cloth('#3a1400', '#d08a10', '#fff3b0'),   /* gold     */
+    cloth('#280800', '#b83c04', '#ffd765'),   /* ember    */
+    cloth('#17021f', '#620e7a', '#ff6f9d')    /* orchid   */
   ];
   const RUBY = cloth('#1a0008', '#9c0632', '#ff7d45');
 

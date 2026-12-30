@@ -8,17 +8,19 @@ const MONTHS = ['January','February','March','April','May','June','July','August
 const WEEK = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const IVORY = '#fff3e0', WINE = '#3a0418';
 /* one jewel-coloured paper per month; the silk behind is always a different family */
-const PAPERS = ['#96093a','#a5126e','#b00d66','#5f1ca6','#0d55b5','#006876','#057048','#a00d1c','#86107a','#045f40','#3523ab','#005e6b'];
-const DAYS = 365;
-const dateOf = i => new Date(2026, 0, 1 + i);
+const PAPERS = ['#96093a','#a5126e','#b00d66','#5f1ca6','#0d55b5','#a00d1c','#a5126e','#006876','#7d0a35','#451a9c','#057048','#005e6b'];
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const mix = (a, b, k) => a + (b - a) * k;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const inOut = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
 
-/* her six pages, spread evenly through the 365 sheets */
-const stops = NOTE.pages.map((p, k, all) => ({ i: Math.round(k * (DAYS - 1) / (all.length - 1)), ...p }));
-const noteAt = new Map(stops.map(s => [s.i, s]));
+/* her pages, as days counted from the earliest one; one sheet of paper per real day */
+const stamp = md => { const [m, d] = md.split('-').map(Number); return Date.UTC(2026, m - 1, d); };
+const FIRST = Math.min(...NOTE.pages.map(p => stamp(p.date)));
+const stops = NOTE.pages.map(p => ({ ...p, i: Math.round((stamp(p.date) - FIRST) / 864e5) }));
+const DAYS = Math.max(...stops.map(s => s.i)) + 1;
+const dateOf = i => { const d = new Date(FIRST); return new Date(2026, d.getUTCMonth(), d.getUTCDate() + i); };
+const sayAt = i => stops[stop].i === i ? stops[stop] : null;
 
 let W, H, D, pad, targets;
 let phase = 'ready';          /* ready | flurry | naming | named | hold | midnight | leaving | done */
@@ -27,6 +29,7 @@ let lift = 0, sway = 0, dragging = null, idle = 0;
 let flecks = [];
 let swing = calm ? 0 : .34, swingV = 0, hung = calm ? 1 : 0;       /* the calendar on its nail */
 let holding = false, count = 10, spin = 0, flash = 0, midT = 0;     /* the countdown */
+let motes = [], since = 0;                                          /* embers and glitter that suit the day */
 let sparks = [], rockets = [], nextRocket = 0;
 let leaves = [], loose = null, flurry = null, nameT = 0, last = 0, raf = 0;
 
@@ -130,37 +133,39 @@ function wrap(g, text, max) {
 
 const pageCache = new Map();
 function paint(c, i, shine) {
-  const w = c.width, h = c.height, g = c.getContext('2d'), d = dateOf(i), gold = foil(g, w, h, shine);
-  g.fillStyle = PAPERS[d.getMonth()]; g.fillRect(0, 0, w, h);
+  const w = c.width, h = c.height, g = c.getContext('2d'), d = dateOf(i); let gold = foil(g, w, h, shine);
+  const say = sayAt(i), rich = say && say.golden;       /* one page is solid gold, with wine lettering */
+  if (rich) { gold = WINE; g.fillStyle = foil(g, w, h, shine); } else g.fillStyle = PAPERS[d.getMonth()];
+  g.fillRect(0, 0, w, h);
   const glow = g.createRadialGradient(w * .4, h * .3, 0, w * .5, h * .5, h * .8);
-  glow.addColorStop(0, 'rgba(255,190,150,.2)'); glow.addColorStop(.55, 'rgba(0,0,0,0)'); glow.addColorStop(1, 'rgba(20,0,20,.42)');
+  glow.addColorStop(0, 'rgba(255,190,150,.2)'); glow.addColorStop(.55, 'rgba(0,0,0,0)'); glow.addColorStop(1, rich ? 'rgba(150,60,0,.35)' : 'rgba(20,0,20,.42)');
   g.fillStyle = glow; g.fillRect(0, 0, w, h);
   g.strokeStyle = gold; g.lineWidth = w * .009; g.strokeRect(w * .04, w * .055, w * .92, h - w * .095);
   g.lineWidth = w * .003; g.strokeRect(w * .06, w * .075, w * .88, h - w * .135);
   g.textAlign = 'center'; g.fillStyle = gold;
-  const say = noteAt.get(i);
-  if (!say) { g.font = `${w * .66}px Rozha, Georgia, serif`; g.fillText(d.getDate(), w / 2, h * .66); return c; }
-  /* the gold words, set as large as the page allows */
-  const words = say.big.split(' ');
-  g.font = `100px Rozha, Georgia, serif`;
-  const big = Math.min(w * .34, ...words.map(t => w * .8 * 100 / g.measureText(t).width));
-  g.font = `${big}px Rozha, Georgia, serif`;
-  words.forEach((t, k) => g.fillText(t, w / 2, h * .37 + (k - (words.length - 1) / 2) * big * .98 + big * .3));
-  g.fillRect(w * .36, h * .665, w * .28, w * .006);
-  g.fillStyle = IVORY;
-  let size = w * .112, lines;
-  do { g.font = `${size}px Kalam, cursive`; lines = wrap(g, say.text, w * .78); size *= .95; } while (lines.length * size * 1.25 > h * .25);
-  const lh = size * 1.3, top = h * .815 - (lines.length - 1) * lh / 2;
+  g.font = `${w * .1}px Rozha, Georgia, serif`; g.fillText(MONTHS[d.getMonth()], w / 2, h * .135);
+  g.font = `${w * (say ? .5 : .66)}px Rozha, Georgia, serif`; g.fillText(d.getDate(), w / 2, h * (say ? .43 : .62));
+  if (!say) return c;
+  const s = w * .108;
+  g.save(); g.translate(w / 2, h * .56); g.scale(s, s); g.strokeStyle = g.fillStyle = rich ? WINE : foil(g, 2, 2, .5 + (shine - .3) * .5); g.lineWidth = .1; g.lineJoin = g.lineCap = 'round';
+  (Icons[say.icon] || Icons.heart)(g, calm ? 4.9 : since); g.restore();
+  g.fillStyle = rich ? WINE : IVORY;
+  let size = w * .098, lines;
+  do { g.font = `${size}px Kalam, cursive`; lines = wrap(g, say.text, w * .79); size *= .96; } while (lines.length * size * 1.25 > h * .235);
+  /* even out the lines, so none is left holding a single word */
+  for (let m = w * .77; m > w * .4; m -= w * .02) { const t = wrap(g, say.text, m); if (t.length > lines.length) break; lines = t; }
+  const lh = size * 1.3, top = h * .81 - (lines.length - 1) * lh / 2;
   g.save(); g.translate(w / 2, 0); g.rotate(-.018);
-  lines.forEach((l, k) => g.fillText(l, 0, top + k * lh + size * .25)); g.restore();
+  lines.forEach((l, k) => g.fillText(l, 0, top + k * lh + size * .3)); g.restore();
   return c;
 }
 function page(i) {
-  if (!pageCache.has(i)) {
+  const key = i + (sayAt(i) ? 'say' : '');
+  if (!pageCache.has(key)) {
     if (pageCache.size > 6) pageCache.delete(pageCache.keys().next().value);
-    pageCache.set(i, paint(canvas(pad.w * D, pad.h * D), i, .3));
+    pageCache.set(key, paint(canvas(pad.w * D, pad.h * D), i, .3));
   }
-  return pageCache.get(i);
+  return pageCache.get(key);
 }
 
 /* One sheet, hinged at its top edge and bent toward you. `k` is how far it is lifted. */
@@ -187,7 +192,7 @@ function layout() {
   const ow = W, oh = H;
   W = innerWidth; H = innerHeight; D = Math.min(devicePixelRatio || 1, 2);
   cv.width = W * D; cv.height = H * D; Silk.size();
-  const w = Math.min(W * .74, H * .37, 380), h = w * 1.3, head = w * .36;
+  const w = Math.min(W * .76, H * .355, 380), h = w * 1.42, head = w * .36;
   pad = { w, h, head, x: W / 2, y: (H - h - head) * .5 + head };
   pageCache.clear();
   Object.assign($('pull').style, { left: pad.x - w / 2 + 'px', top: pad.y + 'px', width: w + 'px', height: h + 'px' });
@@ -206,7 +211,7 @@ const GLYPH = {
   A: [.86, [[0,1,.43,0],[.47,.1,.86,1],[.2,.68,.66,.68]]]
 };
 function spell(word) {
-  const chars = [...word].filter(c => GLYPH[c]), gap = .4;
+  const chars = [...word].filter(c => GLYPH[c]), gap = .5;
   const units = chars.reduce((s, c) => s + GLYPH[c][0], 0) + gap * (chars.length - 1);
   const sx = Math.min(W * .86, 1050) / units, sy = Math.min(sx * 2.5, H * .27);
   const segs = []; let ox = (W - sx * units) / 2; const oy = H * .33 - sy / 2;
@@ -217,16 +222,16 @@ function spell(word) {
     }
     ox += (GLYPH[c][0] + gap) * sx;
   });
-  const total = segs.reduce((s, g) => s + g.len, 0), gapPx = total * 2 / DAYS, res = [];
-  /* share the 365 pages between strokes by length, largest remainder first */
+  const total = segs.reduce((s, g) => s + g.len, 0), gapPx = total / DAYS, res = [];
+  /* share the pages between strokes by length, largest remainder first */
   segs.forEach(s => { const e = DAYS * s.len / total; s.n = Math.floor(e); s.r = e - s.n; });
   let left = DAYS - segs.reduce((s, g) => s + g.n, 0);
   [...segs].sort((a, b) => b.r - a.r).forEach(s => { if (left-- > 0) s.n++; });
   for (const s of segs) {
     const nx = -(s.y1 - s.y0) / s.len, ny = (s.x1 - s.x0) / s.len;
     for (let k = 0; k < s.n; k++) {
-      const u = s.n > 1 ? k / (s.n - 1) : .5, side = (k % 2 ? 1 : -1) * gapPx * .42;
-      res.push({ x: mix(s.x0, s.x1, u) + nx * side, y: mix(s.y0, s.y1, u) + ny * side, li: s.li, size: gapPx * 1.22 });
+      const u = s.n > 1 ? k / (s.n - 1) : .5, side = 0;
+      res.push({ x: mix(s.x0, s.x1, u) + nx * side, y: mix(s.y0, s.y1, u) + ny * side, li: s.li, size: gapPx * 1.32 });
     }
   }
   res.sort((a, b) => a.li - b.li);
@@ -241,6 +246,11 @@ function drop(i) {
     vx: ang * W * rnd(.35, 1.1), vy: -H * rnd(.1, .75), size: calm ? 0 : pad.w * .9, age: 0,
     rot: 0, vr: rnd(-5, 5), flip: 0, vf: rnd(3, 9), floor: H - rnd(-6, H * .085), fx: 0, fy: 0, fr: 0, fs: 0
   });
+}
+/* a page flying back up onto the calendar */
+function restore(i) {
+  if (calm) return;
+  leaves.push({ i, d: dateOf(i), mode: 'back', age: 0, x: 0, y: H * 2, fx: rnd(-.1, 1.1) * W, fy: H + 40, bend: rnd(-.35, .35) * W, fs: restSize(), size: restSize(), rot: 0, fr: rnd(-5, 5), flip: 0, ff: Math.round(rnd(1, 4)) * Math.PI * 2 });
 }
 const restSize = () => clamp(W * .075, 26, 54);
 
@@ -263,6 +273,10 @@ function moveLeaf(l, dt, t) {
     l.x = mix(l.fx, g.x, e) + lift; l.y = mix(l.fy, g.y, e) - Math.sin(Math.PI * k) * H * .06;
     l.size = mix(l.fs, g.size, e); l.rot = mix(l.fr, l.lean, e);
     l.flip = Math.PI + (1 - e) * l.side * 9 + (calm ? 0 : Math.sin(t * 1.7 - g.x * .011) * .38 * e);
+  } else if (l.mode === 'back') {
+    l.age += dt / .62; const k = Math.min(1, l.age), e = k * k * (3 - 2 * k);
+    l.x = mix(l.fx, pad.x, e) + Math.sin(Math.PI * k) * l.bend; l.y = mix(l.fy, pad.y + pad.h * .5, e);
+    l.size = mix(l.fs, pad.w * .92, e * e); l.rot = l.fr * (1 - e); l.flip = l.ff * (1 - e);
   } else if (l.mode === 'orbit') {
     /* rings of gold around the countdown, closing in and speeding up */
     const o = ring(), k = calm ? 1 : clamp(l.age += dt / 1.6, 0, 1), e = inOut(k), near = 1 - (1 - count / 10) * .3;
@@ -313,6 +327,26 @@ function glow(x, y, r, a, c = '255,150,70') {
   const g = cx.createRadialGradient(x, y, 0, x, y, r);
   g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(.4, `rgba(${c},${a * .35})`); g.addColorStop(1, `rgba(${c},0)`);
   cx.globalCompositeOperation = 'lighter'; cx.fillStyle = g; cx.fillRect(x - r, y - r, r * 2, r * 2); cx.globalCompositeOperation = 'source-over';
+}
+
+/* embers rise behind the barbecue page, glitter falls for her birthday and the golden day */
+function drawMotes(dt) {
+  const kind = phase === 'ready' || phase === 'flurry' ? stops[stop].icon : '';
+  if (!calm && ['grill', 'cake', 'gift'].includes(kind) && motes.length < (kind === 'gift' ? 170 : 90) && Math.random() < dt * (kind === 'gift' ? 60 : 40)) {
+    const up = kind === 'grill';
+    motes.push({ up, x: rnd(0, W), y: up ? H + 8 : -8, v: (up ? -1 : 1) * H * rnd(.1, .32), r: rnd(1.2, 3.2), a: rnd(0, 6), s: rnd(2, 6) });
+  }
+  cx.setTransform(D, 0, 0, D, 0, 0);
+  motes = motes.filter(m => {
+    m.y += m.v * dt; m.a += m.s * dt; const x = m.x + Math.sin(m.a * .6) * 16;
+    if (m.up) {
+      const life = clamp(m.y / H, 0, 1); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = life * (.6 + .4 * Math.sin(m.a * 2));
+      cx.fillStyle = 'rgba(255,110,20,.3)'; cx.beginPath(); cx.arc(x, m.y, m.r * 3.2, 0, 7); cx.fill();
+      cx.fillStyle = '#ffd27a'; cx.beginPath(); cx.arc(x, m.y, m.r * .8, 0, 7); cx.fill();
+      cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over';
+    } else { const c = Math.cos(m.a); cx.fillStyle = c > .5 ? '#fff8d8' : c > -.2 ? '#ffc95e' : '#ff8fb4'; cx.beginPath(); cx.ellipse(x, m.y, m.r * 1.3, m.r * 1.3 * Math.max(.15, Math.abs(c)), m.a * .4, 0, 7); cx.fill(); }
+    return m.y > -12 && m.y < H + 12;
+  });
 }
 
 const FIRE = [['#fff3c4','#ffc24a'],['#ffd9ec','#ff4fa0'],['#d5fff4','#2fe0c0'],['#ead9ff','#a05cff'],['#ffe0c9','#ff7a3a'],['#fff','#ffe08a']];
@@ -370,7 +404,7 @@ function drawPad() {
   cx.save(); cx.translate(-w * .53, -head); cx.strokeStyle = foil(cx, w * 1.06, h, shine); cx.lineWidth = w * .009; cx.strokeRect(0, 0, w * 1.06, head + h + w * .03); cx.restore();
   cx.fillStyle = '#fff1bd'; cx.beginPath(); cx.arc(0, -head + w * .045, w * .016, 0, 7); cx.fill();
   /* the pages still left, seen as thickness */
-  const under = phase === 'tearing' ? day + 1 : day, remain = Math.ceil((DAYS - 1 - under) / 60);
+  const under = phase === 'tearing' ? day + 1 : day, remain = Math.ceil((DAYS - 1 - under) / 35);
   for (let k = remain; k > 0; k--) { cx.fillStyle = k % 2 ? '#b87820' : '#f6d27c'; cx.fillRect(-w / 2, 0, w, h + k * 1.6); }
   if (under < DAYS) {
     if (lift > .004 && under + 1 <= DAYS - 1 && phase !== 'flurry') {
@@ -396,6 +430,7 @@ function frame(ms) {
     const pullTo = dragging ? -sway / W * .16 : 0;
     swingV += (-26 * (swing - pullTo) - 2.1 * swingV) * dt; swing += swingV * dt;
   }
+  since += dt;
   if (loose) {
     loose.t += dt; const k = loose.t;
     loose.vy += H * 2.1 * dt; loose.y += loose.vy * dt; loose.x += loose.vx * dt; loose.rot += loose.vr * dt;
@@ -405,14 +440,16 @@ function frame(ms) {
   if (flurry) {
     flurry.t += dt;
     const k = calm ? 1 : clamp(flurry.t / flurry.len, 0, 1), to = Math.round(mix(flurry.from, flurry.to, inOut(k)));
-    while (day < to) { drop(day); day++; if (day % 4 === 0) paper(.07, .22, rnd(2200, 4200)); }
+    while (day < to) { drop(day); day++; if (day % 3 === 0) paper(.07, .24, rnd(2200, 4200)); }
+    while (day > to) { day--; restore(day); if (day % 3 === 0) paper(.06, .2, rnd(3200, 5200)); }
     if (k >= 1) {
-      flurry = null; lift = sway = 0; idle = 0; phase = 'ready';
-      $('spoken').textContent = `${stops[stop].big}: ${stops[stop].text}`;
+      flurry = null; lift = sway = 0; idle = 0; since = 0; phase = 'ready'; $('opening').style.opacity = 0;
+      if (stops[stop].golden) { flash = calm ? 0 : .9; [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, n) => note(f, n * .11, .12)); }
+      $('spoken').textContent = `${dateOf(day).getDate()} ${MONTHS[dateOf(day).getMonth()]}: ${stops[stop].text}`;
     }
   }
   const over = phase === 'naming' || phase === 'named' || phase === 'hold' || phase === 'midnight' || phase === 'leaving';
-  const want = phase === 'midnight' ? Silk.NIGHT : over ? Silk.RUBY : Silk.YEAR[Math.min(5, Math.round(stop * 5 / (stops.length - 1)))];
+  const want = phase === 'midnight' ? Silk.NIGHT : over ? Silk.RUBY : Silk.YEAR[stop % Silk.YEAR.length];
   Silk.draw(calm ? 3 : t, want, Math.min(1, dt * 1.8));
   if (phase === 'ready' && !calm) paint(page(day), day, (now * .16) % 2.4 - .6);
   if (phase === 'naming') {
@@ -435,6 +472,8 @@ function frame(ms) {
   if (phase === 'naming' || phase === 'named') glow(W / 2, H * .33, Math.max(W * .7, 320), clamp((nameT - 1) / 4, 0, 1) * .34);
   if (phase === 'hold') glow(o.x, o.y, o.r * (1.3 + (10 - count) * .07), .16 + (10 - count) * .06);
   for (const l of leaves) moveLeaf(l, dt, t);
+  if (leaves.some(l => l.mode === 'back' && l.age >= 1)) leaves = leaves.filter(l => l.mode !== 'back' || l.age < 1);
+  drawMotes(dt);
   for (const l of leaves) if (l.mode === 'rest') drawLeaf(l);
   cx.setTransform(D, 0, 0, D, 0, 0); drawPad();
   if (loose) {
@@ -454,19 +493,22 @@ function tear(vx = rnd(-60, 60)) {
   if (phase !== 'ready') return;
   wake(); paper(.34, 1.1, 2600); $('opening').style.opacity = 0;
   loose = { img: page(day), x: pad.x, y: pad.y, vx: vx + sway, vy: -H * .28, rot: 0, vr: (vx < 0 ? -1 : 1) * rnd(.5, 1.1), t: 0, from: lift, lift, sway };
-  const torn = day; lift = sway = 0; if (!calm) swingV += (vx < 0 ? 1 : -1) * .5;
-  leaves.push({ i: torn, d: dateOf(torn), mode: 'rest', x: rnd(W * .2, W * .8), y: H * 1.1, size: restSize(), rot: rnd(-2, 2), flip: 0, fx: 0, fy: 0, fr: 0, fs: 0 });
-  day++;
-  if (stop < stops.length - 1) {
-    stop++; phase = 'flurry';
-    flurry = { from: day, to: stops[stop].i, t: -.12, len: 2.5 - stop * .24 };
-  } else finish();
+  if (!calm) swingV += (vx < 0 ? 1 : -1) * .5;
+  const torn = day, next = stops[stop + 1], back = next && next.i < torn; lift = sway = 0;
+  if (!back) {
+    leaves.push({ i: torn, d: dateOf(torn), mode: 'rest', x: rnd(W * .2, W * .8), y: H * 1.1, size: restSize(), rot: rnd(-2, 2), flip: 0, fx: 0, fy: 0, fr: 0, fs: 0 });
+    day++;
+  }
+  if (!next) return finish();
+  stop++; phase = 'flurry';
+  if (back) { $('opening').textContent = NOTE.rewind; $('opening').style.opacity = 1; }
+  flurry = { from: day, to: next.i, t: back ? -1 : -.12, len: clamp(.55 + Math.abs(next.i - day) * .02, .6, 2.3) };
 }
 function finish() {
   phase = 'naming'; nameT = calm ? 0 : -1.1; $('pull').hidden = true;
   leaves.sort((a, b) => a.i - b.i);
   leaves.forEach((l, k) => {
-    Object.assign(l, { mode: 'form', k, fx: l.x, fy: Math.min(l.y, H + 40), fr: l.rot % 6.283, fs: l.size, side: k % 2 ? 1 : -1, lean: rnd(-.09, .09) });
+    Object.assign(l, { mode: 'form', k, fx: l.x, fy: Math.min(l.y, H + 40), fr: l.rot % 6.283, fs: l.size, side: k % 2 ? 1 : -1, lean: rnd(-.05, .05) });
     l.delay = calm ? 0 : targets[k].li * .5 + rnd(0, .55);
   });
   if (!calm) [261.63, 329.63, 392, 440, 523.25, 587.33, 783.99].forEach((f, i) => note(f, 1.1 + i * .5 + 1.5));
@@ -499,10 +541,9 @@ pull.addEventListener('click', e => { if (e.detail === 0 && performance.now() - 
 $('named-go').addEventListener('click', () => {
   if (phase !== 'named') return;
   phase = 'hold'; $('named').hidden = true; $('hold').hidden = false; $('count').hidden = false; paper(.8, .4, 2400);
-  const small = targets[0].size;
   leaves.forEach((l, k) => {
-    const band = k % 5;
-    Object.assign(l, { mode: 'orbit', age: -(k / DAYS) * .5, a: k / DAYS * Math.PI * 2 * 5 + band * .3, rad: .8 + band * .055, w: (band % 2 ? -1 : 1) * (1 - band * .1), to: Math.max(9, small * .82), fx: l.x, fy: l.y, fr: l.rot, fs: l.size });
+    const band = k % 3;
+    Object.assign(l, { mode: 'orbit', age: -(k / DAYS) * .5, a: Math.floor(k / 3) / Math.ceil(DAYS / 3) * Math.PI * 2 + band * .5, rad: .79 + band * .095, w: (band % 2 ? -1 : 1) * (1 - band * .12), to: ring().r * .088, fx: l.x, fy: l.y, fr: l.rot, fs: l.size });
   });
   $('hold-go').focus({ preventScroll: true });
 });
@@ -550,13 +591,15 @@ $('midnight-go').addEventListener('click', () => {
   phase = 'leaving'; $('midnight').hidden = true; paper(.8, .5, 2400);
   document.body.classList.add('open'); $('after').hidden = false; $('stage').classList.add('gone');
   document.querySelector('meta[name=theme-color]').content = '#5a0420';
-  scrollTo(0, 0); $('letter').focus({ preventScroll: true }); inkIn();
+  scrollTo(0, 0); $('letter').focus({ preventScroll: true }); inkIn(); ticking(); setInterval(ticking, 1000);
   setTimeout(() => { cancelAnimationFrame(raf); phase = 'done'; $('stage').hidden = true; requestAnimationFrame(rest); }, 1000);
 });
 /* the handwriting is inked in, a paragraph at a time, as she reaches it */
 function inkIn() {
   const all = [...$('letter-body').children];
   if (calm || !('IntersectionObserver' in window)) return;
+  const big = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { big.unobserve(e.target); e.target.classList.add('here'); } }), { threshold: .45 });
+  document.querySelectorAll('#since, #everything').forEach(x => { x.classList.add('soon'); big.observe(x); });
   all.forEach(p => p.classList.add('wet'));
   let free = performance.now() + 900;
   const io = new IntersectionObserver(es => es.forEach(e => {
@@ -571,20 +614,39 @@ function inkIn() {
 function para(text, cls) { const p = document.createElement('p'); p.textContent = text; if (cls) p.className = cls; return p; }
 $('opening').textContent = NOTE.opening;
 $('named-name').textContent = NOTE.name;
-$('named-line').textContent = NOTE.nameLine;
+$('named-line').textContent = NOTE.nameLine.replace('{days}', DAYS);
 $('named-go').textContent = NOTE.nameButton;
 $('hold-line').textContent = NOTE.holdLine;
 holdGo.textContent = NOTE.holdButton;
 $('midnight-line').textContent = NOTE.midnight;
 $('midnight-go').textContent = NOTE.letterButton;
 $('letter-body').append(para(NOTE.greeting, 'hello'), ...NOTE.letter.map(t => para(t)), para(NOTE.signOff, 'bye'));
+$('since-line').textContent = NOTE.sinceLine;
+$('since-more').textContent = NOTE.sinceMore;
+$('all').textContent = NOTE.everything;
+$('more').textContent = NOTE.moreThan;
+/* each digit has its own box, so the number ticks without shuffling sideways */
+const metAt = new Date(...NOTE.since.split('-').map((v, k) => k === 1 ? v - 1 : +v)).getTime();
+let shown = '';
+function ticking() {
+  const text = Math.max(0, Math.floor((Date.now() - metAt) / 1000)).toLocaleString('en'), box = $('since-num');
+  if (box.children.length !== text.length) box.replaceChildren(...[...text].map(() => document.createElement('span')));
+  [...text].forEach((c, k) => {
+    const el = box.children[k]; if (el.textContent === c) return;
+    el.textContent = c; el.className = c === ',' ? 'comma' : '';
+    if (!calm && shown) el.animate([{ transform: 'translateY(-.28em)', opacity: .2 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'ease-out' });
+  });
+  shown = text;
+}
 $('year-title').textContent = NOTE.yearTitle;
 $('year-line').textContent = NOTE.yearLine;
 $('closing').textContent = NOTE.closing;
 
 let bag = [];
 const said = new Map();
+const two = n => String(n).padStart(2, '0');
 function promise(key) {
+  if (NOTE.ours[key]) return NOTE.ours[key];
   if (!said.has(key)) {
     if (!bag.length) bag = NOTE.promises.map(p => [Math.random(), p]).sort((a, b) => a[0] - b[0]).map(p => p[1]);
     said.set(key, bag.pop());
@@ -599,12 +661,12 @@ MONTHS.forEach((name, m) => {
     const b = document.createElement('button'), wd = new Date(2027, m, d).getDay();
     b.textContent = d; b.setAttribute('aria-label', `${d} ${name}`);
     if (d === 1) b.style.gridColumnStart = wd + 1; else b.tabIndex = -1;
-    if (wd === 0) b.className = 'sun';
+    if (NOTE.ours[two(m + 1) + '-' + two(d)]) { b.className = 'ours'; b.tabIndex = 0; }
     b.onclick = () => {
       wake(); paper(.22, .7, 2900); b.classList.add('seen');
       const [mo, nu, we] = $('leaf-date').children;
       mo.textContent = name; nu.textContent = d; we.textContent = WEEK[wd];
-      $('leaf-text').textContent = promise(m + '-' + d); $('leaf').style.setProperty('--paper-m', PAPERS[m]); $('leaf').showModal();
+      $('leaf-text').textContent = promise(two(m + 1) + '-' + two(d)); $('leaf').style.setProperty('--paper-m', PAPERS[m]); $('leaf').showModal();
     };
     b.onkeydown = e => {
       const to = { ArrowRight: d, ArrowLeft: d - 2, ArrowDown: d + 6, ArrowUp: d - 8 }[e.key];
