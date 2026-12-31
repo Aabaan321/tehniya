@@ -1,6 +1,6 @@
 'use strict';
 /* Everything under the letter that she can play with: gold dust, the seconds,
-   the stars, the gold to rub off, and the box where she can write back. The words live in note.js. */
+   and the box where she can write back. The words live in note.js. */
 
 /* ---------- gold dust: Dust(x, y, how many, how wide) ---------- */
 const Dust = (() => {
@@ -31,7 +31,7 @@ const Dust = (() => {
 window.Dust = Dust;
 
 (() => {
-const $ = id => document.getElementById(id), { calm, paper, note, wake, sky, tell, PAPERS, MONTHS, stops } = NY;
+const $ = id => document.getElementById(id), { calm, paper, note, wake, sky, tell, PAPERS, MONTHS } = NY;
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const middle = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 const smooth = calm ? 'auto' : 'smooth';
@@ -56,86 +56,10 @@ function count() {
   });
 }
 
-/* ---------- the stars: their dates, in order, joined into a heart ---------- */
-const HEART = [[50, 92], [21, 65], [7, 36], [26, 10], [50, 27], [74, 10], [93, 36], [79, 65]];
-const year = [...stops].sort((a, b) => a.i - b.i).slice(0, HEART.length), svg = $('sky').querySelector('svg'), lit = new Set();
-const dayName = s => `${+s.date.slice(3)} ${MONTHS[s.date.slice(0, 2) - 1]}`;
-$('stars-title').textContent = NOTE.starsTitle; $('stars-line').textContent = NOTE.starsLine;
-for (let i = 0; i < 46; i++) { const s = el('i'); s.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 100}%;--s:${1 + Math.random() * 2}px;animation-delay:${-Math.random() * 5}s`; $('sky').append(s); }
-const lines = year.map((_, k) => {
-  const a = HEART[k], b = HEART[(k + 1) % year.length], l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-  l.setAttribute('x1', a[0]); l.setAttribute('y1', a[1]); l.setAttribute('x2', b[0]); l.setAttribute('y2', b[1]); l.setAttribute('pathLength', 1); svg.append(l); return l;
-});
-const stars = year.map((s, k) => {
-  const b = el('button', 'star' + (s.golden ? ' golden' : '')); b.type = 'button'; b.style.left = HEART[k][0] + '%'; b.style.top = HEART[k][1] + '%';
-  b.dataset.log = `The ${dayName(s)} star`; b.setAttribute('aria-label', dayName(s));
-  b.innerHTML = '<svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0-10Q1.3-1.3 10 0 1.3 1.3 0 10-1.3 1.3-10 0-1.3-1.3 0-10Z"/></svg>';
-  b.onclick = () => {
-    wake(); const fresh = !lit.has(k); lit.add(k); b.classList.add('lit'); $('sky').classList.add('begun');
-    note([523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51][k], 0, .1); Dust(...middle(b), s.golden ? 34 : 12, 40);
-    stars.forEach((o, j) => o.classList.toggle('here', j === k));
-    lines.forEach((l, j) => l.classList.toggle('on', lit.has(j) && lit.has((j + 1) % year.length)));
-    say(dayName(s), s.text);
-    if (fresh && lit.size === year.length) setTimeout(whole, 2600);
-  };
-  $('sky').append(b); return b;
-});
-function say(when, what) {
-  const [a, b] = $('star-said').children; a.textContent = when; b.textContent = what;
-  if (!calm) $('star-said').animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 500, easing: 'ease-out' });
-}
-function whole() {
-  $('sky').classList.add('whole'); stars.forEach(o => o.classList.remove('here')); say('', NOTE.starsDone);
-  [523.25, 659.25, 783.99, 1046.5].forEach((f, n) => note(f, n * .12, .09)); tell('play', 'The heart of stars', 'Lit every star and finished the heart');
-  if (near === 'stars') { const [x, y] = middle($('sky')); sky(x, y, 'heart'); }
-}
-
-/* ---------- gold to rub off ---------- */
-let rubbed = calm;
-function gild() {
-  if (rubbed) return;
-  const box = $('rub'), w = box.offsetWidth, h = box.offsetHeight, D = Math.min(devicePixelRatio || 1, 2), old = box.querySelector('canvas');
-  if (!w || !h) return; if (old) old.remove();
-  const c = el('canvas'), g = c.getContext('2d'); c.width = w * D; c.height = h * D; g.scale(D, D);
-  const f = g.createLinearGradient(0, 0, w, h); [[0, '#dba040'], [.2, '#efbf5e'], [.36, '#ffeeb4'], [.44, '#fffdf0'], [.54, '#ffdb85'], [.74, '#d3932f'], [1, '#f7d27a']].forEach(s => f.addColorStop(...s));
-  g.fillStyle = f; g.fillRect(0, 0, w, h);
-  for (let i = w * h / 260; i > 0; i--) { g.fillStyle = Math.random() < .5 ? 'rgba(255,253,235,.5)' : 'rgba(140,78,12,.22)'; g.fillRect(Math.random() * w, Math.random() * h, 1.6, 1.6); }
-  g.strokeStyle = '#7d3a10'; g.lineWidth = 2; g.strokeRect(9, 9, w - 18, h - 18); g.lineWidth = 1; g.strokeRect(14, 14, w - 28, h - 28);
-  g.fillStyle = '#5a0a22'; g.textAlign = 'center'; g.textBaseline = 'middle'; let size = Math.min(56, w * .12); g.font = `${size}px Rozha, Georgia, serif`; g.fillText(NOTE.rubHint, w / 2, h / 2);
-  c.setAttribute('aria-hidden', 'true'); box.append(c);
-  const COLS = 14, ROWS = 8, cells = new Set(), R = Math.max(24, Math.min(w, h * 1.6) * .1); let last = null, heard = 0, told = false;
-  g.globalCompositeOperation = 'destination-out'; g.lineCap = 'round'; g.lineWidth = R * 2;
-  const rub = e => {
-    if (rubbed) return;
-    const r = c.getBoundingClientRect(), x = (e.clientX - r.left) * w / r.width, y = (e.clientY - r.top) * h / r.height, from = last || { x: x - .1, y };
-    g.beginPath(); g.moveTo(from.x, from.y); g.lineTo(x, y); g.stroke(); last = { x, y };
-    const steps = Math.ceil(Math.hypot(x - from.x, y - from.y) / (R * .6)) || 1;
-    for (let s = 0; s <= steps; s++) { const px = from.x + (x - from.x) * s / steps, py = from.y + (y - from.y) * s / steps;
-      for (let i = 0; i < COLS; i++) for (let j = 0; j < ROWS; j++) if (Math.hypot((i + .5) * w / COLS - px, (j + .5) * h / ROWS - py) < R) cells.add(i * ROWS + j); }
-    Dust(e.clientX, e.clientY, 2, 22);
-    if (performance.now() - heard > 110) { heard = performance.now(); paper(.13, .35, 4200); }
-    if (!told) { told = true; tell('play', 'The gold', 'Started rubbing the gold off'); }
-    if (cells.size > COLS * ROWS * .42) reveal('Rubbed the gold off');
-  };
-  c.addEventListener('pointerdown', e => { wake(); last = null; rub(e); try { c.setPointerCapture(e.pointerId); } catch (x) {} });
-  c.addEventListener('pointermove', e => { if (last && e.buttons) rub(e); });
-  for (const k of ['pointerup', 'pointercancel']) c.addEventListener(k, () => { last = null; });
-}
-function reveal(how) {
-  if (rubbed) return; rubbed = true;
-  const c = $('rub').querySelector('canvas'), [x, y] = middle($('rub'));
-  if (c) { c.style.pointerEvents = 'none'; c.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(1.06)' }], { duration: 700, easing: 'ease-out' }).onfinish = () => c.remove(); }
-  $('everything').classList.add('shown'); $('again-sky').textContent = NOTE.skyHint; Dust(x, y, 90, 170);
-  if (Math.abs(y - innerHeight / 2) < innerHeight) sky(innerWidth / 2, innerHeight * .32, 'heart', 6000);
-  tell('play', 'The gold', how);
-}
-$('everything').addEventListener('click', e => { if (rubbed && !calm && !e.target.closest('canvas') && $('everything').classList.contains('shown')) { sky(e.clientX, e.clientY); tell('play', 'The fireworks', 'Set off a firework'); } });
-
 /* ---------- the box where she can write back ---------- */
 let sending = false, letterId = '';
 const uuid = () => crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
 const SHEETS = [['Ruby', PAPERS[0]], ['Pink', PAPERS[2]], ['Violet', PAPERS[3]], ['Blue', PAPERS[4]], ['Peacock', PAPERS[7]], ['Emerald', PAPERS[10]]];
-const SEALS = [['Heart', 'heart', 4.4], ['Cake', 'cake', 1], ['Gift', 'gift', 1], ['Barbecue', 'grill', 1], ['Pencil', 'sketch', 4.6]];
 const picked = { paper: 'Ruby', seal: 'Heart' };
 function wax(c, icon, at) {
   const g = c.getContext('2d'), s = c.width / 2; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, s * 2, s * 2); g.translate(s, s); g.scale(s, s);
@@ -153,7 +77,6 @@ function choose(kind, list, box, face) {
 }
 function dressSheet() {
   $('sheet').style.setProperty('--paper-m', SHEETS.find(p => p[0] === picked.paper)[1]);
-  const s = SEALS.find(p => p[0] === picked.seal); wax($('wax'), s[1], s[2]);
 }
 function box() {
   if (typeof VISITS === 'undefined' || !VISITS.url || !VISITS.key) return;
@@ -162,11 +85,9 @@ function box() {
   const w = $('words'), d = new Date(); w.placeholder = NOTE.replyEmpty; w.setAttribute('aria-label', NOTE.replyLine);
   const [mo, nu] = $('sheet-date').children; mo.textContent = MONTHS[d.getMonth()]; nu.textContent = d.getDate();
   choose('paper', SHEETS, $('papers'), p => { const s = el('span', 'swatch'); s.style.background = p[1]; return s; });
-  choose('seal', SEALS, $('seals'), p => { const c = el('canvas'); c.width = c.height = 104; wax(c, p[1], p[2]); return c; });
-  for (const t of NOTE.replyStarts) { const b = el('button', '', t); b.type = 'button'; b.onclick = () => { w.value = (w.value.trim() ? w.value.trimEnd() + ' ' : '') + t; grow(); w.focus(); }; $('starts').append(b); }
   try { w.value = sessionStorage.getItem('ny_draft') || ''; } catch (e) {}
   const grow = () => { w.style.height = 'auto'; w.style.height = w.scrollHeight + 'px'; $('say-state').textContent = ''; try { sessionStorage.setItem('ny_draft', w.value); } catch (e) {} };
-  w.oninput = grow; dressSheet(); if (w.value) grow();
+  w.oninput = grow; dressSheet(); wax($('wax'), 'heart', 4.4); if (w.value) grow();
   $('say').onsubmit = e => { e.preventDefault(); send(); };
   $('another').onclick = () => { $('sent').hidden = true; for (const id of ['say', 'reply-title', 'reply-line']) $(id).hidden = false; w.focus(); };
 }
@@ -201,7 +122,7 @@ function thanks() {
 
 /* ---------- each part of the page has its own silk, and a tap anywhere leaves gold ---------- */
 const { cloth, YEAR, RUBY } = Silk;
-const DRESS = [['letter', RUBY], ['since', cloth('#0a0330', '#3a17b0', '#ff7ad0')], ['stars', cloth('#02031a', '#0b2a86', '#8fd0ff')], ['everything', cloth('#24000f', '#b3063f', '#ffb45c')],
+const DRESS = [['letter', RUBY], ['since', cloth('#0a0330', '#3a17b0', '#ff7ad0')], ['everything', cloth('#24000f', '#b3063f', '#ffb45c')],
   ['year', YEAR[1]], ['end', cloth('#1d0326', '#7a0f86', '#ff8a7a')], ['reply', cloth('#02160f', '#046244', '#ffd98a')]];
 function look() {
   let here = 'letter';
@@ -209,13 +130,10 @@ function look() {
   near = here;
 }
 addEventListener('ny:open', () => {
-  count(); setInterval(() => { if (!document.hidden) count(); }, 1000); gild(); look();
-  addEventListener('scroll', look, { passive: true }); addEventListener('resize', () => { gild(); look(); });
-  /* nobody should miss the words underneath: the gold lifts by itself if she only looks at it */
-  let waiting = 0;
-  if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { clearTimeout(waiting); if (e.isIntersecting && !rubbed) waiting = setTimeout(() => reveal('Watched the gold lift by itself'), 11000); }, { threshold: .6 }).observe($('rub'));
-  else reveal('Saw the words');
-  addEventListener('pointerdown', e => { if (!e.target.closest('textarea,input,#rub canvas')) Dust(e.clientX, e.clientY, 7, 26); }, { passive: true });
+  count(); setInterval(() => { if (!document.hidden) count(); }, 1000); look();
+  addEventListener('scroll', look, { passive: true }); addEventListener('resize', look);
+  $('everything').addEventListener('click', e => { if (!calm) { sky(e.clientX, e.clientY); tell('play', 'The fireworks', 'Set off a firework'); } });
+  addEventListener('pointerdown', e => { if (!e.target.closest('textarea,input')) Dust(e.clientX, e.clientY, 7, 26); }, { passive: true });
   /* if she has the page open when 2027 really arrives, the sky knows */
   const left = new Date(2027, 0, 1) - Date.now(); if (left > 0 && left < 864e5) setTimeout(() => { sky(innerWidth / 2, innerHeight * .3, 'heart', 12000); tell('view', 'Midnight', 'Was here at the real midnight'); }, left);
 });

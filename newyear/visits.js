@@ -62,7 +62,7 @@
     if (phase === 'hold') return 'Countdown';
     if (phase === 'midnight') return 'Fireworks';
     const mid = innerHeight / 2;
-    for (const [q, name] of [['#letter', 'The letter'], ['#since', 'Seconds counter'], ['#stars', 'The stars'], ['#everything', 'More than everything'], ['#year', '2027 calendar'], ['#end', 'The ending'], ['#reply', 'Her message box']])
+    for (const [q, name] of [['#letter', 'The letter'], ['#since', 'Seconds counter'], ['#everything', 'More than everything'], ['#year', '2027 calendar'], ['#end', 'The ending'], ['#reply', 'Her message box']])
       if (document.querySelector(q).getBoundingClientRect().bottom > mid) return name;
     return $('reply').hidden ? 'The ending' : 'Her message box';
   }
@@ -125,7 +125,6 @@
     if (b) {
       if (b.id === 'pull') return;
       if (b.id === 'leaf-close') { how = 'with “Put it back”'; return; }
-      if (b.id === 'lucky') return;
       if (b.closest('#months')) {
         const say = $('leaf-text').textContent; date = { on: `${b.getAttribute('aria-label')} 2027`, t: Date.now() }; how = '';
         return log('date', date.on, `Opened ${date.on}`, { say: clip(say, 160) });
@@ -137,7 +136,7 @@
       return;
     }
     if (e.target.id === 'words') { if (!wrote) { wrote = true; log('tap', 'The message box', 'Tapped the message box to write'); } return; }
-    if (e.target.closest('#papers,#seals,#rub') || (e.target.closest('#everything.shown,#midnight') && !calm)) return;   /* told by play.js */
+    if (e.target.closest('#papers') || (e.target.closest('#everything,#midnight') && !calm)) return;   /* told by play.js */
     if (e.target.id === 'leaf') { how = 'by tapping outside it'; return; }
     const p = e.target.closest('#letter-body p');
     if (p) return log('tap', 'A line of the letter', `Tapped the line “${clip(p.textContent)}”`);

@@ -27,7 +27,6 @@
     <div id="named" hidden>
       <h1 class="sr" id="named-name"></h1>
       <p id="named-line"></p>
-      <p id="named-hint" class="hint"></p>
       <button id="named-go" class="go"></button>
     </div>
     <div id="count" class="foil" aria-live="polite" hidden>5</div>
@@ -35,7 +34,6 @@
     <div id="midnight" hidden>
       <p id="midnight-line" class="foil" role="status"></p>
       <button id="midnight-go" class="go"></button>
-      <p id="sky-hint" class="hint"></p>
     </div>
   </section>
 
@@ -48,7 +46,6 @@
       </header>
       <div id="letter-body"></div>
     </article>
-    <button id="onward" data-log="The arrow under the letter" aria-label="Keep going"><svg viewBox="0 0 40 24" aria-hidden="true"><path d="M4 4l16 15L36 4"/></svg></button>
 
     <section id="since">
       <div id="tally" aria-hidden="true"><div id="since-num"></div></div>
@@ -56,24 +53,14 @@
       <p id="since-more"></p>
     </section>
 
-    <section id="stars">
-      <h2 id="stars-title"></h2>
-      <p id="stars-line"></p>
-      <div id="sky"><svg viewBox="0 0 100 100" aria-hidden="true"></svg></div>
-      <div id="star-said" aria-live="polite"><p class="when"></p><p class="what"></p></div>
-    </section>
-
     <section id="everything">
       <p id="all"></p>
-      <div id="rub"><p id="more" class="foil"></p></div>
-      <p id="again-sky" class="hint"></p>
+      <p id="more" class="foil"></p>
     </section>
 
     <section id="year">
       <h2 id="year-title"></h2>
       <p id="year-line"></p>
-      <button id="lucky" class="go"></button>
-      <p id="opened" class="hint" aria-live="polite"></p>
       <div id="months"></div>
     </section>
 
@@ -88,9 +75,7 @@
           <textarea id="words" maxlength="1500" rows="6"></textarea>
           <canvas id="wax" width="176" height="176" aria-hidden="true"></canvas>
         </div>
-        <div id="starts"></div>
         <fieldset id="papers"><legend>Paper</legend></fieldset>
-        <fieldset id="seals"><legend>Seal</legend></fieldset>
         <button id="send" class="go"></button>
         <p id="say-state" role="status"></p>
       </form>

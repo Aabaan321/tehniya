@@ -68,7 +68,7 @@ const region = v => { try { return v.country ? new Intl.DisplayNames(['en'], { t
 
 /* the order she meets things in */
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const ORDER = [...NOTE.pages.map(p => `${+p.date.slice(3)} ${MONTHS[p.date.slice(0, 2) - 1]}`), 'Her name in pages', 'Countdown', 'Fireworks', 'The letter', 'Seconds counter', 'The stars', 'More than everything', '2027 calendar', 'The ending', 'Her message box'];
+const ORDER = [...NOTE.pages.map(p => `${+p.date.slice(3)} ${MONTHS[p.date.slice(0, 2) - 1]}`), 'Her name in pages', 'Countdown', 'Fireworks', 'The letter', 'Seconds counter', 'More than everything', '2027 calendar', 'The ending', 'Her message box'];
 const LINES = [NOTE.greeting, ...NOTE.letter].map(t => t.slice(0, 160));
 const place = (list, k) => { const i = list.indexOf(k); return i < 0 ? 99 : i; };
 const DOES = new Set(['tear', 'try', 'tap', 'button', 'date', 'sound', 'copy', 'hold', 'play', 'message']);
