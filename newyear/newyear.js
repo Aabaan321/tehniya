@@ -307,6 +307,10 @@ function moveLeaf(l, dt, t) {
     l.x = mix(l.fx, g.x, e) + lift; l.y = mix(l.fy, g.y, e) - Math.sin(Math.PI * k) * H * .06;
     l.size = mix(l.fs, g.size, e); l.rot = mix(l.fr, l.lean, e);
     l.flip = Math.PI + (1 - e) * l.side * 9 + (calm ? 0 : Math.sin(t * 1.7 - g.x * .011) * .38 * e);
+    if (finger.f > .01 && k === 1) {                                 /* the pages part around her finger and close again */
+      const dx = l.x - finger.x, dy = l.y - finger.y, r = clamp(W * .17, 64, 150), d = Math.hypot(dx, dy) || 1, q = Math.exp(-d * d / (r * r)) * finger.f;
+      l.x += dx / d * q * r * .75; l.y += dy / d * q * r * .75; l.rot += q * l.side * 1.6; l.flip += q * l.side * 5;
+    }
   } else if (l.mode === 'back') {
     l.age += dt / .62; const k = Math.min(1, l.age), e = k * k * (3 - 2 * k);
     l.x = mix(l.fx, pad.x, e) + Math.sin(Math.PI * k) * l.bend; l.y = mix(l.fy, pad.y + pad.h * .5, e);
@@ -341,6 +345,24 @@ function drawLeaf(l) {
     cx.drawImage(gilt(n, Math.floor((wave % 1 + 1) % 1 * GLINTS), small), -w / 2, -h / 2, w, h);
   }
 }
+
+/* ---------- her finger, moving through the pages of her name ---------- */
+const finger = { x: 0, y: 0, tx: 0, ty: 0, f: 0, on: false };
+function touchName(e) {
+  if (calm || (phase !== 'naming' && phase !== 'named')) return;
+  if (!finger.on && finger.f < .05) { finger.x = e.clientX; finger.y = e.clientY; }
+  if (!finger.on && phase === 'named') { paper(.12, .3, 3000); tell('play', 'Her name', 'Ran a finger through her name'); }
+  finger.on = true; finger.tx = e.clientX; finger.ty = e.clientY;
+}
+cv.addEventListener('pointerdown', touchName);
+cv.addEventListener('pointermove', e => { if (finger.on || e.pointerType === 'mouse') touchName(e); });
+for (const k of ['pointerup', 'pointercancel', 'pointerleave']) cv.addEventListener(k, () => { finger.on = false; });
+function moveFinger(dt) {
+  finger.f += ((finger.on ? 1 : 0) - finger.f) * Math.min(1, dt * (finger.on ? 10 : 3));
+  finger.x += (finger.tx - finger.x) * Math.min(1, dt * 14); finger.y += (finger.ty - finger.y) * Math.min(1, dt * 14);
+}
+/* for visits.js: what she played with, in words */
+const tell = (kind, on, what, more) => dispatchEvent(new CustomEvent('ny:did', { detail: { kind, on, what, more } }));
 
 /* ---------- the frame ---------- */
 let now = 0;
@@ -512,6 +534,7 @@ function frame(ms) {
   const o = ring();
   if (phase === 'naming' || phase === 'named') glow(W / 2, H * .33, Math.max(W * .7, 320), clamp((nameT - 1) / 4, 0, 1) * .34);
   if (phase === 'hold') glow(o.x, o.y, o.r * (1.3 + (FROM - count) * .16), .16 + (FROM - count) * .13);
+  moveFinger(dt);
   for (const l of leaves) moveLeaf(l, dt, t);
   if (leaves.some(l => l.mode === 'back' && l.age >= 1)) leaves = leaves.filter(l => l.mode !== 'back' || l.age < 1);
   drawMotes(dt);
@@ -527,12 +550,16 @@ function frame(ms) {
 }
 /* once the letter is open only the silk keeps moving, at half the frame rate */
 let odd = false;
-function rest(ms) { if (!calm) requestAnimationFrame(rest); if (odd = !odd) Silk.draw(calm ? 3 : ms / 1000, Silk.RUBY, .1); }
+let cloth = Silk.RUBY;
+function rest(ms) { if (!calm) requestAnimationFrame(rest); if (odd = !odd) Silk.draw(calm ? 3 : ms / 1000, cloth, calm ? 1 : .045); }
+/* every part of the page has its own silk */
+function dress(c) { if (c === cloth) return; cloth = c; if (calm && phase === 'done') { odd = false; rest(0); } }
 
 /* ---------- tearing ---------- */
 function tear(vx = rnd(-60, 60)) {
   if (phase !== 'ready') return;
   wake(); paper(.34, 1.1, 2600); $('opening').style.opacity = 0;
+  if (window.Dust) Dust(pad.x, pad.y, stops[stop].golden ? 60 : 22, pad.w * .5);
   loose = { img: page(day), x: pad.x, y: pad.y, vx: vx + sway, vy: -H * .28, rot: 0, vr: (vx < 0 ? -1 : 1) * rnd(.5, 1.1), t: 0, from: lift, lift, sway };
   if (!calm) swingV += (vx < 0 ? 1 : -1) * .5;
   const torn = day, next = stops[stop + 1], back = next && next.i < torn; lift = sway = 0;
@@ -603,39 +630,49 @@ function midnight() {
   }
   if (!calm) { burst(o.x, o.y, 'heart', 1.25); burst(o.x, o.y, 'ring', 1.5); }
   boom(1);
-  setTimeout(() => { $('midnight-go').classList.add('in'); }, calm ? 0 : 3200);
+  setTimeout(() => { $('midnight-go').classList.add('in'); $('sky-hint').classList.add('in'); }, calm ? 0 : 3200);
 }
+const KINDS = ['ball', 'ring', 'willow', 'heart', 'crackle'];
+$('midnight').addEventListener('pointerdown', e => {
+  if (calm || phase !== 'midnight' || e.target.closest('button')) return;
+  burst(e.clientX, e.clientY, KINDS[Math.floor(Math.random() * KINDS.length)], .85); tell('play', 'The fireworks', 'Set off a firework');
+});
 $('midnight-go').addEventListener('click', () => {
   if (phase !== 'midnight') return;
   phase = 'leaving'; $('midnight').hidden = true; paper(.8, .5, 2400);
   document.body.classList.add('open'); $('after').hidden = false; $('stage').classList.add('gone');
   document.querySelector('meta[name=theme-color]').content = '#5a0420';
-  scrollTo(0, 0); $('letter').focus({ preventScroll: true }); inkIn(); ticking(); setInterval(ticking, 1000);
+  scrollTo(0, 0); $('letter').focus({ preventScroll: true }); inkIn(); dispatchEvent(new Event('ny:open'));
   setTimeout(() => { cancelAnimationFrame(raf); phase = 'done'; $('stage').hidden = true; requestAnimationFrame(rest); }, 1000);
 });
-/* a second, shorter show over the page when she reaches the big words */
-function encore() {
+/* fireworks over the open page: `auto` milliseconds of show, or just the one she tapped */
+let show = null;
+function sky(x, y, kind, auto = 0) {
   if (calm || phase !== 'done') return;
-  const stage = $('stage'); stage.hidden = false; stage.classList.remove('gone'); stage.classList.add('encore');
-  W = innerWidth; H = innerHeight; cv.width = W * D; cv.height = H * D;
-  sparks = []; rockets = []; midT = 0; nextRocket = 0; flash = .5; let was = performance.now(), on = 0;
-  burst(W / 2, H * .32, 'heart', 1.2);
-  const go = ms => {
-    const dt = clamp((ms - was) / 1000, 0, .033); was = ms; on += dt;
-    cx.setTransform(D, 0, 0, D, 0, 0); cx.clearRect(0, 0, W, H);
-    if (on > 6) nextRocket = 9;
-    fireworks(dt);
-    if (flash > .01) { cx.setTransform(D, 0, 0, D, 0, 0); glow(W / 2, H * .4, Math.max(W, H), Math.min(1, flash), '255,200,130'); flash *= Math.exp(-dt * 2.6); }
-    if (on < 9) requestAnimationFrame(go); else { stage.hidden = true; stage.classList.remove('encore'); stage.classList.add('gone'); }
-  };
-  requestAnimationFrame(go);
+  const stage = $('stage'), t = performance.now();
+  if (!show) {
+    stage.hidden = false; stage.classList.remove('gone'); stage.classList.add('encore');
+    W = innerWidth; H = innerHeight; cv.width = W * D; cv.height = H * D;
+    sparks = []; rockets = []; show = { was: t, until: 0 }; requestAnimationFrame(skyFrame);
+  }
+  if (auto) { show.until = t + auto; midT = 0; nextRocket = .1; flash = .5; }
+  burst(x, y, kind || KINDS[Math.floor(Math.random() * KINDS.length)], kind ? 1.2 : .85);
+}
+function skyFrame(ms) {
+  const dt = clamp((ms - show.was) / 1000, 0, .033); show.was = ms;
+  cx.setTransform(D, 0, 0, D, 0, 0); cx.clearRect(0, 0, W, H);
+  if (ms > show.until) nextRocket = 9;
+  fireworks(dt);
+  if (flash > .01) { cx.setTransform(D, 0, 0, D, 0, 0); glow(W / 2, H * .4, Math.max(W, H), Math.min(1, flash), '255,200,130'); flash *= Math.exp(-dt * 2.6); }
+  if (ms < show.until || sparks.length || rockets.length) return requestAnimationFrame(skyFrame);
+  show = null; const stage = $('stage'); stage.hidden = true; stage.classList.remove('encore'); stage.classList.add('gone');
 }
 /* the handwriting is inked in, a paragraph at a time, as she reaches it */
 function inkIn() {
   const all = [...$('letter-body').children];
   if (calm || !('IntersectionObserver' in window)) return;
-  const big = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { big.unobserve(e.target); e.target.classList.add('here'); if (e.target.id === 'everything') setTimeout(encore, 1700); } }), { threshold: .45 });
-  document.querySelectorAll('#since, #everything').forEach(x => { x.classList.add('soon'); big.observe(x); });
+  const big = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { big.unobserve(e.target); e.target.classList.add('here'); } }), { rootMargin: '0px 0px -30% 0px' });
+  document.querySelectorAll('#since, #stars, #everything, #end, #reply').forEach(x => { x.classList.add('soon'); big.observe(x); });
   all.forEach(p => p.classList.add('wet'));
   let free = performance.now() + 900;
   const io = new IntersectionObserver(es => es.forEach(e => {
@@ -656,23 +693,10 @@ $('count-line').textContent = NOTE.countLine;
 $('midnight-line').textContent = NOTE.midnight;
 $('midnight-go').textContent = NOTE.letterButton;
 $('letter-body').append(para(NOTE.greeting, 'hello'), ...NOTE.letter.map(t => para(t)));
-$('since-line').textContent = NOTE.sinceLine;
-$('since-more').textContent = NOTE.sinceMore;
+$('named-hint').textContent = calm ? '' : NOTE.nameHint;
+$('sky-hint').textContent = calm ? '' : NOTE.skyHint;
 $('all').textContent = NOTE.everything;
 $('more').textContent = NOTE.moreThan;
-/* each digit has its own box, so the number ticks without shuffling sideways */
-const metAt = new Date(...NOTE.since.split('-').map((v, k) => k === 1 ? v - 1 : +v)).getTime();
-let shown = '';
-function ticking() {
-  const text = Math.max(0, Math.floor((Date.now() - metAt) / 1000)).toLocaleString('en'), box = $('since-num');
-  if (box.children.length !== text.length) box.replaceChildren(...[...text].map(() => document.createElement('span')));
-  [...text].forEach((c, k) => {
-    const el = box.children[k]; if (el.textContent === c) return;
-    el.textContent = c; el.className = c === ',' ? 'comma' : '';
-    if (!calm && shown) el.animate([{ transform: 'translateY(-.28em)', opacity: .2 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'ease-out' });
-  });
-  shown = text;
-}
 $('year-title').textContent = NOTE.yearTitle;
 $('year-line').textContent = NOTE.yearLine;
 $('closing').textContent = NOTE.closing;
@@ -688,6 +712,13 @@ function promise(key) {
   }
   return said.get(key);
 }
+/* one page held up to look at. `year` is 2026 for a day that already happened */
+function hold(m, d, text, year = 2027) {
+  const [mo, nu, we] = $('leaf-date').children;
+  mo.textContent = MONTHS[m]; nu.textContent = d; we.textContent = WEEK[new Date(year, m, d).getDay()] + (year === 2026 ? ', 2026' : '');
+  $('leaf-text').textContent = text; $('leaf').style.setProperty('--paper-m', PAPERS[m]); if (!$('leaf').open) $('leaf').showModal();
+}
+function seen(b) { b.classList.add('seen'); const n = document.querySelectorAll('#months .seen').length; $('opened').textContent = `${n} of 365 opened`; }
 MONTHS.forEach((name, m) => {
   const box = document.createElement('div'), h = document.createElement('h3'), grid = document.createElement('div');
   box.className = 'm'; box.style.setProperty('--paper-m', PAPERS[m]); h.textContent = name;
@@ -698,10 +729,7 @@ MONTHS.forEach((name, m) => {
     if (d === 1) b.style.gridColumnStart = wd + 1; else b.tabIndex = -1;
     if (NOTE.ours[two(m + 1) + '-' + two(d)]) { b.className = 'ours'; b.tabIndex = 0; }
     b.onclick = () => {
-      wake(); paper(.22, .7, 2900); b.classList.add('seen');
-      const [mo, nu, we] = $('leaf-date').children;
-      mo.textContent = name; nu.textContent = d; we.textContent = WEEK[wd];
-      $('leaf-text').textContent = promise(two(m + 1) + '-' + two(d)); $('leaf').style.setProperty('--paper-m', PAPERS[m]); $('leaf').showModal();
+      wake(); paper(.22, .7, 2900); seen(b); hold(m, d, promise(two(m + 1) + '-' + two(d)));
     };
     b.onkeydown = e => {
       const to = { ArrowRight: d, ArrowLeft: d - 2, ArrowDown: d + 6, ArrowUp: d - 8 }[e.key];
@@ -711,6 +739,38 @@ MONTHS.forEach((name, m) => {
   }
   box.append(h, grid); $('months').append(box);
 });
+/* "Pick a day for me": the year riffles past and stops on a day she hasn't opened */
+$('lucky').textContent = NOTE.yearButton;
+let riffle = 0;
+$('lucky').onclick = () => {
+  const left = [...document.querySelectorAll('#months button:not(.seen)')]; if (!left.length || riffle) return;
+  const b = left[Math.floor(Math.random() * left.length)], m = [...$('months').children].indexOf(b.closest('.m')), d = +b.textContent;
+  wake(); let k = calm ? 13 : 0;
+  const flip = () => {
+    if (k < 13) {
+      const rm = Math.floor(Math.random() * 12); hold(rm, 1 + Math.floor(Math.random() * 28), ''); paper(.06, .3, rnd(2600, 4600));
+      riffle = setTimeout(flip, 45 + k * k * 1.5); k++; return;
+    }
+    riffle = 0; const text = promise(two(m + 1) + '-' + two(d)); paper(.22, .7, 2900); note(783.99, 0, .07); note(1046.5, .1, .07);
+    seen(b); hold(m, d, text); if (window.Dust) Dust(innerWidth / 2, innerHeight * .4, 40, 110);
+    tell('date', `${d} ${MONTHS[m]} 2027`, `“${NOTE.yearButton}” landed on ${d} ${MONTHS[m]} 2027`, { say: text });
+  };
+  flip();
+};
+$('leaf').addEventListener('close', () => { clearTimeout(riffle); riffle = 0; });
+/* the dates in the letter are tappable: each one lifts the page of that day */
+for (const p of $('letter-body').children) {
+  const bits = p.textContent.split(/(\d+(?:st|nd|rd|th) of [A-Z][a-z]+)/); if (bits.length < 2) continue;
+  p.replaceChildren(...bits.map(t => {
+    const q = t.match(/^(\d+)\w\w of (\w+)$/), m = q ? MONTHS.indexOf(q[2]) : -1, s = q && stops.find(s => s.date === two(m + 1) + '-' + two(q[1]));
+    if (!s) return t;
+    const a = document.createElement('span'); a.className = 'gilt'; a.role = 'button'; a.tabIndex = 0; a.setAttribute('role', 'button'); a.textContent = t;
+    a.onclick = () => { wake(); paper(.22, .7, 2900); hold(m, +q[1], s.text, 2026); };
+    a.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); a.click(); } };
+    return a;
+  }));
+}
+$('onward').onclick = () => $('since').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
 $('leaf-close').onclick = () => $('leaf').close();
 $('leaf').addEventListener('click', e => { if (e.target === $('leaf')) $('leaf').close(); });
 $('again').onclick = () => { scrollTo(0, 0); location.reload(); };
@@ -732,4 +792,6 @@ Promise.race([fonts.catch(() => {}), new Promise(r => setTimeout(r, 2500))]).the
 /* read-only, for visits.js */
 const dayNames = stops.map(s => `${dateOf(s.i).getDate()} ${MONTHS[dateOf(s.i).getMonth()]}`);
 window.calendarNow = () => ({ phase, stop, days: dayNames });
+/* for play.js, which holds everything she can play with under the letter */
+window.NY = { calm, paper, note, thump, wake, sky, dress, tell, para, PAPERS, MONTHS, stops, isOpen: () => phase === 'done' };
 })();

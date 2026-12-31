@@ -87,5 +87,5 @@ const Silk = (() => {
     gl.uniform3fv(u.lo, now.slice(0, 3)); gl.uniform3fv(u.mid, now.slice(3, 6)); gl.uniform3fv(u.hi, now.slice(6, 9));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
-  return { draw, size, touch, YEAR, RUBY, NIGHT };
+  return { draw, size, touch, cloth, YEAR, RUBY, NIGHT };
 })();

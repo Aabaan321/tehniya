@@ -26,12 +26,14 @@ const NOTE = {
 
   /* Shown under her name. {days} is counted from the earliest page to the last. */
   nameLine: "{days} pages. One for every day since I first texted you.",
+  nameHint: "Run your finger through it.",
   nameButton: "Count down with me",
 
   /* Shown under the countdown, which runs by itself after that one tap. */
   countLine: "I wish I was over there. So let's go into the new year together.",
   midnight: "Happy\nNew Year,\nMiss Pretty",
   letterButton: "Read your letter",
+  skyHint: "Tap the sky.",
 
   /* The letter, in his own words. One line in quotes = one paragraph. */
   greeting: "Miss Pretty,",
@@ -50,13 +52,20 @@ const NOTE = {
   sinceLine: "seconds since the day I met you.",
   sinceMore: "I miss you every second of it.",
 
+  /* The stars. They use the dates and words of "pages" above, in date order. */
+  starsTitle: "Our year, in stars",
+  starsLine: "Tap each one.",
+  starsDone: "That's us so far, Miss Pretty. The rest is still to come.",
+
   /* The big words. */
   everything: "You mean everything to me.",
   moreThan: "More than everything.",
+  rubHint: "Rub the gold",
 
   /* The 2027 calendar. The dates in "ours" are gold; every other day shows one of the promises. */
   yearTitle: "365 clean pages",
   yearLine: "The gold ones are already ours. Tap any day.",
+  yearButton: "Pick a day for me",
   ours: {
     "06-29": "One year since my first text to you.",
     "07-03": "One year since you replied. Best four-day wait of my life.",
@@ -84,5 +93,16 @@ const NOTE = {
     "Sketch you again."
   ],
 
-  closing: "Wish I was there,\nMiss Pretty."
+  closing: "Wish I was there,\nMiss Pretty.",
+
+  /* The box where she can write back. It lands on the private visits page. */
+  replyTitle: "Your turn",
+  replyLine: "Say anything you want. It comes straight to me, and only I can read it.",
+  replyEmpty: "Write here…",
+  replyStarts: ["Happy New Year to you too!", "This made me smile.", "Call me."],
+  replyButton: "Send it to me",
+  replySent: "It's on its way to me.",
+  replyThanks: "Thank you, Miss Pretty.",
+  replyAgain: "Write another one",
+  replyFailed: "That didn't send. Your words are still here, so please try once more."
 };
