@@ -32,6 +32,8 @@ th{width:42%;padding-right:1rem;overflow-wrap:anywhere}th small,td small{display
 td.n{width:4.8rem;text-align:right;font-variant-numeric:tabular-nums}
 td.b{padding-top:.75rem}.b div{height:12px;min-width:2px;background:var(--bar);border-radius:0 4px 4px 0}
 tr:hover .b div{background:#f0b84d}
+.notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(17rem,1fr));gap:.8rem;margin-top:.8rem}
+.note{border-radius:4px;padding:1.2rem 1.3rem 1rem;outline:1.5px solid #e2b45a;outline-offset:-7px}.note .words{font-size:1.15rem;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 .8rem}.note .sent{font-size:.9rem;color:#ffe9c9}
 .visit{margin-top:.8rem}.visit>summary{list-style:none;cursor:pointer}.visit>summary::-webkit-details-marker{display:none}
 .visit>summary h3::before{content:"▸";display:inline-block;width:1.1em;color:var(--bar)}.visit[open]>summary h3::before{content:"▾"}
 .visit>summary p{padding-left:1.1rem}
@@ -66,15 +68,15 @@ const region = v => { try { return v.country ? new Intl.DisplayNames(['en'], { t
 
 /* the order she meets things in */
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const ORDER = [...NOTE.pages.map(p => `${+p.date.slice(3)} ${MONTHS[p.date.slice(0, 2) - 1]}`), 'Her name in pages', 'Countdown', 'Fireworks', 'The letter', 'Seconds counter', 'More than everything', '2027 calendar', 'The ending'];
+const ORDER = [...NOTE.pages.map(p => `${+p.date.slice(3)} ${MONTHS[p.date.slice(0, 2) - 1]}`), 'Her name in pages', 'Countdown', 'Fireworks', 'The letter', 'Seconds counter', 'The stars', 'More than everything', '2027 calendar', 'The ending', 'Her message box'];
 const LINES = [NOTE.greeting, ...NOTE.letter].map(t => t.slice(0, 160));
 const place = (list, k) => { const i = list.indexOf(k); return i < 0 ? 99 : i; };
-const DOES = new Set(['tear', 'try', 'tap', 'button', 'date', 'sound', 'copy', 'hold']);
+const DOES = new Set(['tear', 'try', 'tap', 'button', 'date', 'sound', 'copy', 'hold', 'play', 'message']);
 const count = e => num(e.n) || 1;
 const does = v => v.events.filter(e => DOES.has(e.kind)).reduce((n, e) => n + count(e), 0);
 const furthest = v => ORDER[Math.max(-1, ...Object.keys(v.sections).map(k => ORDER.indexOf(k)))] || 'The first page';
 
-let pass = '', timer = 0, last = '', data = [], longest = false, only = false;
+let pass = '', timer = 0, last = '', data = [], notes = [], longest = false, only = false;
 const open = new Set();
 try { pass = sessionStorage.getItem('ny_pass') || ''; } catch (e) {}
 
@@ -160,9 +162,17 @@ function card(v, n) {
   return box;
 }
 
+/* Facebook, Instagram and WhatsApp open a link by themselves when it is sent: a second or two, nothing touched */
+const robot = v => !v.mine && !v.live && num(v.active_ms) < 2500 && !does(v) && /facebook|instagram|whatsapp/i.test(v.info.from || '') && v.country !== 'IN' && v.country !== 'AE';
+const PAPER = { Ruby: '#96093a', Pink: '#b00d66', Violet: '#5f1ca6', Blue: '#0d55b5', Peacock: '#006876', Emerald: '#057048' };
+function letter(m) {
+  const box = el('article', { className: 'note' }, el('p', { className: 'words', textContent: m.body }), el('p', { className: 'sent', textContent: `${new Date(m.sent_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}${m.seal ? `, sealed with a ${String(m.seal).toLowerCase()}` : ''}` }));
+  box.style.background = PAPER[m.paper] || PAPER.Ruby; return box;
+}
 function draw() {
-  const hers = data.filter(v => !v.mine), me = data.filter(v => v.mine), out = $('out'), focus = document.activeElement && document.activeElement.dataset.k;
+  const hers = data.filter(v => !v.mine && !robot(v)), robots = data.filter(robot), me = data.filter(v => v.mine), wrote = notes.filter(m => !m.mine), tests = notes.filter(m => m.mine), out = $('out'), focus = document.activeElement && document.activeElement.dataset.k;
   out.hidden = false; out.replaceChildren();
+  if (wrote.length) out.append(el('h2', { textContent: wrote.length === 1 ? 'She wrote to you' : `She wrote to you ${wrote.length} times` }), el('div', { className: 'notes' }, ...wrote.map(letter)));
   if (!hers.length) out.append(el('h2', { textContent: 'She hasn’t opened it yet' }), el('p', { className: 'dim', textContent: 'Her first visit will show up here by itself.' }));
   else {
     const now = hers.find(v => v.live), total = hers.reduce((n, v) => n + num(v.active_ms), 0), n = hers.length, lines = lineRows(hers), dates = dateRows(hers);
@@ -176,17 +186,18 @@ function draw() {
         el('section', {}, el('h2', { textContent: '2027 dates she opened' }), el('p', { className: 'dim', textContent: 'With the words she saw.' }), el('div', { className: 'card' }, dates.length ? bars(dates) : 'None yet.'))),
       el('h2', { textContent: 'Each visit' }), el('p', { className: 'dim', textContent: 'Newest first. Open one for the full story.' }), ...hers.map((v, k) => card(v, n - k)));
   }
-  if (me.length) {
-    const wipe = el('button', { textContent: 'Delete my own visits', onclick: () => { if (confirm('Delete all visits marked as yours?')) rpc('ny_clear_mine').then(load).catch(fail); } }); wipe.dataset.k = 'wipe';
-    out.append(el('div', { className: 'row' }, el('h2', { textContent: 'Your own visits (not counted above)' }), el('div', {}, wipe)), ...me.map(v => card(v)));
+  if (robots.length) out.append(el('h2', { textContent: 'Probably automatic (not counted above)' }), el('p', { className: 'dim', textContent: 'Apps like Facebook open a link by themselves when someone sends it. These lasted a moment and touched nothing.' }), ...robots.map(v => card(v)));
+  if (me.length || tests.length) {
+    const wipe = el('button', { textContent: 'Delete my own visits', onclick: () => { if (confirm('Delete all visits and test messages marked as yours?')) rpc('ny_clear_mine').then(load).catch(fail); } }); wipe.dataset.k = 'wipe';
+    out.append(el('div', { className: 'row' }, el('h2', { textContent: 'Your own visits (not counted above)' }), el('div', {}, wipe)), tests.length ? el('div', { className: 'notes' }, ...tests.map(letter)) : '', ...me.map(v => card(v)));
   }
   if (focus) { const b = [...out.querySelectorAll('button')].find(b => b.dataset.k === focus); if (b) b.focus({ preventScroll: true }); }
 }
 const fail = e => { $('status').textContent = e.message; if (e.wrong) { clearInterval(timer); $('gate').hidden = false; $('out').hidden = true; last = ''; try { sessionStorage.removeItem('ny_pass'); } catch (x) {} } };
 async function load() {
-  const got = await rpc('ny_report'), text = JSON.stringify(got);
+  const [got, mail] = await Promise.all([rpc('ny_report'), rpc('ny_messages_read')]), text = JSON.stringify([got, mail]);
   $('gate').hidden = true; $('status').textContent = `Updates by itself. Last checked ${new Date().toLocaleTimeString()}.`;
-  if (text !== last) { last = text; if (!data.length && got.length) open.add(got.find(v => !v.mine)?.id); data = got.map(tidy); draw(); }
+  if (text !== last) { last = text; if (!data.length && got.length) open.add(got.find(v => !v.mine)?.id); data = got.map(tidy); notes = mail; draw(); }
 }
 function start() { return load().then(() => { try { sessionStorage.setItem('ny_pass', pass); } catch (e) {} clearInterval(timer); timer = setInterval(() => document.hidden || load().catch(fail), 5000); }).catch(fail); }
 if (!VISITS.url || !VISITS.key) { $('gate').hidden = true; $('status').textContent = 'Not switched on: visits-config.js needs the Supabase URL and key.'; }

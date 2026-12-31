@@ -62,9 +62,9 @@
     if (phase === 'hold') return 'Countdown';
     if (phase === 'midnight') return 'Fireworks';
     const mid = innerHeight / 2;
-    for (const [q, name] of [['#letter', 'The letter'], ['#since', 'Seconds counter'], ['#everything', 'More than everything'], ['#year', '2027 calendar'], ['footer', 'The ending']])
+    for (const [q, name] of [['#letter', 'The letter'], ['#since', 'Seconds counter'], ['#stars', 'The stars'], ['#everything', 'More than everything'], ['#year', '2027 calendar'], ['#end', 'The ending'], ['#reply', 'Her message box']])
       if (document.querySelector(q).getBoundingClientRect().bottom > mid) return name;
-    return 'The ending';
+    return $('reply').hidden ? 'The ending' : 'Her message box';
   }
   /* the line of the letter nearest the middle of her screen */
   function line() {
@@ -121,25 +121,35 @@
   }), true);
 
   document.addEventListener('click', safe(e => {
-    const b = e.target.closest('button');
+    const b = e.target.closest('button,[role=button]');
     if (b) {
       if (b.id === 'pull') return;
       if (b.id === 'leaf-close') { how = 'with “Put it back”'; return; }
+      if (b.id === 'lucky') return;
       if (b.closest('#months')) {
         const say = $('leaf-text').textContent; date = { on: `${b.getAttribute('aria-label')} 2027`, t: Date.now() }; how = '';
         return log('date', date.on, `Opened ${date.on}`, { say: clip(say, 160) });
       }
       if (b.id === 'sound') { info.sound = /off/i.test(b.textContent) ? 'Off' : 'On'; return log('sound', 'Sound button', `Turned the sound ${info.sound.toLowerCase()}`); }
-      const name = b.textContent.trim();
-      log('button', `“${name}”`, `Pressed “${name}”`);
+      const name = (b.dataset.log || b.textContent).trim();
+      log('button', b.dataset.log ? name : `“${name}”`, b.dataset.log ? `Tapped: ${name}` : `Pressed “${name}”`);
       if (b.id === 'again') { tick(); send(); }
       return;
     }
+    if (e.target.id === 'words') { if (!wrote) { wrote = true; log('tap', 'The message box', 'Tapped the message box to write'); } return; }
+    if (e.target.closest('#papers,#seals,#rub') || (e.target.closest('#everything.shown,#midnight') && !calm)) return;   /* told by play.js */
     if (e.target.id === 'leaf') { how = 'by tapping outside it'; return; }
     const p = e.target.closest('#letter-body p');
     if (p) return log('tap', 'A line of the letter', `Tapped the line “${clip(p.textContent)}”`);
     const bit = e.target.closest('p,h1,h2,h3,#letter header'), text = bit && clip(bit.textContent, 60);
     log('tap', text ? `“${text}”` : 'Empty space', text ? `Tapped “${text}”` : 'Tapped an empty spot');
+  }));
+  /* what newyear.js and play.js saw her do. What she types is never recorded here. */
+  let wrote = false; const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  addEventListener('ny:did', safe(e => {
+    const { kind, on, what, more } = e.detail;
+    if (kind === 'date') { date = { on, t: Date.now() }; how = ''; }
+    log(kind, on, what, more && more.say ? { say: clip(more.say, 160) } : undefined);
   }));
   $('leaf').addEventListener('close', safe(() => {
     if (!date) return;
