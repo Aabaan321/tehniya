@@ -630,7 +630,7 @@ function midnight() {
   }
   if (!calm) { burst(o.x, o.y, 'heart', 1.25); burst(o.x, o.y, 'ring', 1.5); }
   boom(1);
-  setTimeout(() => { $('midnight-go').classList.add('in'); $('sky-hint').classList.add('in'); }, calm ? 0 : 3200);
+  setTimeout(() => { $('midnight-go').classList.add('in'); }, calm ? 0 : 3200);
 }
 const KINDS = ['ball', 'ring', 'willow', 'heart', 'crackle'];
 $('midnight').addEventListener('pointerdown', e => {
@@ -672,7 +672,10 @@ function inkIn() {
   const all = [...$('letter-body').children];
   if (calm || !('IntersectionObserver' in window)) return;
   const big = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { big.unobserve(e.target); e.target.classList.add('here'); } }), { rootMargin: '0px 0px -30% 0px' });
-  document.querySelectorAll('#since, #stars, #everything, #end, #reply').forEach(x => { x.classList.add('soon'); big.observe(x); });
+  document.querySelectorAll('#since, #everything, #end, #reply').forEach(x => { x.classList.add('soon'); big.observe(x); });
+  /* the fireworks wait until the big words are properly on screen */
+  const words = new IntersectionObserver(([e]) => { if (e.isIntersecting) { words.disconnect(); setTimeout(() => sky(innerWidth / 2, innerHeight * .32, 'heart', 6000), 1300); } }, { threshold: .9, rootMargin: '0px 0px -18% 0px' });
+  words.observe($('more'));
   all.forEach(p => p.classList.add('wet'));
   let free = performance.now() + 900;
   const io = new IntersectionObserver(es => es.forEach(e => {
@@ -693,8 +696,6 @@ $('count-line').textContent = NOTE.countLine;
 $('midnight-line').textContent = NOTE.midnight;
 $('midnight-go').textContent = NOTE.letterButton;
 $('letter-body').append(para(NOTE.greeting, 'hello'), ...NOTE.letter.map(t => para(t)));
-$('named-hint').textContent = calm ? '' : NOTE.nameHint;
-$('sky-hint').textContent = calm ? '' : NOTE.skyHint;
 $('all').textContent = NOTE.everything;
 $('more').textContent = NOTE.moreThan;
 $('year-title').textContent = NOTE.yearTitle;
@@ -718,7 +719,6 @@ function hold(m, d, text, year = 2027) {
   mo.textContent = MONTHS[m]; nu.textContent = d; we.textContent = WEEK[new Date(year, m, d).getDay()] + (year === 2026 ? ', 2026' : '');
   $('leaf-text').textContent = text; $('leaf').style.setProperty('--paper-m', PAPERS[m]); if (!$('leaf').open) $('leaf').showModal();
 }
-function seen(b) { b.classList.add('seen'); const n = document.querySelectorAll('#months .seen').length; $('opened').textContent = `${n} of 365 opened`; }
 MONTHS.forEach((name, m) => {
   const box = document.createElement('div'), h = document.createElement('h3'), grid = document.createElement('div');
   box.className = 'm'; box.style.setProperty('--paper-m', PAPERS[m]); h.textContent = name;
@@ -729,7 +729,7 @@ MONTHS.forEach((name, m) => {
     if (d === 1) b.style.gridColumnStart = wd + 1; else b.tabIndex = -1;
     if (NOTE.ours[two(m + 1) + '-' + two(d)]) { b.className = 'ours'; b.tabIndex = 0; }
     b.onclick = () => {
-      wake(); paper(.22, .7, 2900); seen(b); hold(m, d, promise(two(m + 1) + '-' + two(d)));
+      wake(); paper(.22, .7, 2900); b.classList.add('seen'); hold(m, d, promise(two(m + 1) + '-' + two(d)));
     };
     b.onkeydown = e => {
       const to = { ArrowRight: d, ArrowLeft: d - 2, ArrowDown: d + 6, ArrowUp: d - 8 }[e.key];
@@ -739,25 +739,6 @@ MONTHS.forEach((name, m) => {
   }
   box.append(h, grid); $('months').append(box);
 });
-/* "Pick a day for me": the year riffles past and stops on a day she hasn't opened */
-$('lucky').textContent = NOTE.yearButton;
-let riffle = 0;
-$('lucky').onclick = () => {
-  const left = [...document.querySelectorAll('#months button:not(.seen)')]; if (!left.length || riffle) return;
-  const b = left[Math.floor(Math.random() * left.length)], m = [...$('months').children].indexOf(b.closest('.m')), d = +b.textContent;
-  wake(); let k = calm ? 13 : 0;
-  const flip = () => {
-    if (k < 13) {
-      const rm = Math.floor(Math.random() * 12); hold(rm, 1 + Math.floor(Math.random() * 28), ''); paper(.06, .3, rnd(2600, 4600));
-      riffle = setTimeout(flip, 45 + k * k * 1.5); k++; return;
-    }
-    riffle = 0; const text = promise(two(m + 1) + '-' + two(d)); paper(.22, .7, 2900); note(783.99, 0, .07); note(1046.5, .1, .07);
-    seen(b); hold(m, d, text); if (window.Dust) Dust(innerWidth / 2, innerHeight * .4, 40, 110);
-    tell('date', `${d} ${MONTHS[m]} 2027`, `“${NOTE.yearButton}” landed on ${d} ${MONTHS[m]} 2027`, { say: text });
-  };
-  flip();
-};
-$('leaf').addEventListener('close', () => { clearTimeout(riffle); riffle = 0; });
 /* the dates in the letter are tappable: each one lifts the page of that day */
 for (const p of $('letter-body').children) {
   const bits = p.textContent.split(/(\d+(?:st|nd|rd|th) of [A-Z][a-z]+)/); if (bits.length < 2) continue;
@@ -770,7 +751,6 @@ for (const p of $('letter-body').children) {
     return a;
   }));
 }
-$('onward').onclick = () => $('since').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
 $('leaf-close').onclick = () => $('leaf').close();
 $('leaf').addEventListener('click', e => { if (e.target === $('leaf')) $('leaf').close(); });
 $('again').onclick = () => { scrollTo(0, 0); location.reload(); };
@@ -793,5 +773,5 @@ Promise.race([fonts.catch(() => {}), new Promise(r => setTimeout(r, 2500))]).the
 const dayNames = stops.map(s => `${dateOf(s.i).getDate()} ${MONTHS[dateOf(s.i).getMonth()]}`);
 window.calendarNow = () => ({ phase, stop, days: dayNames });
 /* for play.js, which holds everything she can play with under the letter */
-window.NY = { calm, paper, note, thump, wake, sky, dress, tell, para, PAPERS, MONTHS, stops, isOpen: () => phase === 'done' };
+window.NY = { calm, paper, note, wake, sky, dress, tell, PAPERS, MONTHS };
 })();
